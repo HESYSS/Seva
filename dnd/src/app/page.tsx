@@ -1,5 +1,6 @@
 import { BattleMap } from "@/features/battle/components/BattleMap";
+import { getMonsters } from "@/features/battle/repository/monsters";
 
-export default function Home() {
-  return <BattleMap />;
+export default async function Home() {
+  return <BattleMap monsters={await getMonsters()} />;
 }

@@ -15,6 +15,8 @@ test("каркас карты открывается", async ({ page }) => {
   await page.getByRole("button", { name: "Удалить токен" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await page.getByRole("button", { name: "Закончить ход" }).click();
+  await page.getByRole("button", { name: /\+ Гоблин/ }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
   await page.screenshot({ path: "test-results/battle-map.png", fullPage: true });
   expect(errors).toEqual([]);
 });
