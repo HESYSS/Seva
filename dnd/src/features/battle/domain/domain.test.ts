@@ -36,8 +36,8 @@ it("rolls monster HP formula and d20 initiative once at creation", () => {
   expect(kobold.hp).toBe(6);
   expect(kobold.maxHp).toBe(6);
   expect(kobold.initiative).toBe(13);
-  const goblin = createMonsterToken({ name: "Гоблин", hp: 7, initiativeModifier: 2 }, 1, () => 0);
-  expect(goblin.hp).toBe(7);
+  const goblin = createMonsterToken({ name: "Гоблин", hp: 7, hpFormula: "2к6", initiativeModifier: 2 }, 1, () => 0);
+  expect(goblin.hp).toBe(2);
   expect(goblin.initiative).toBe(3);
   expect(rollInitiative(2, () => 0.999)).toBe(22);
 });
@@ -49,6 +49,6 @@ it("uses an initiative ability override and numeric bonus from monster data", ()
 it("reads formulas and initiative modifiers from the actual monster files", async () => {
   const monsters = await getMonsters();
   expect(monsters.map(monster => [monster.key, monster.hpFormula, monster.initiativeModifier])).toEqual([
-    ["Goblin", undefined, 2], ["Kobold", "2d6 - 2", 2], ["Cultist", "2d8", 1], ["Ambush Drake", "4d6 + 8", 2],
+    ["Goblin", "2к6", 2], ["Kobold", "2d6 - 2", 2], ["Cultist", "2d8", 1], ["Ambush Drake", "4d6 + 8", 2],
   ]);
 });

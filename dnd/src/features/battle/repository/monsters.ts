@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 export type Monster = { key: string; name: string; hp: number; hpFormula?: string; initiativeModifier: number; image?: string };
-type Attribute = { value?: unknown; mod?: unknown; max?: unknown };
+type Attribute = { value?: unknown; mod?: unknown; max?: unknown; calculation?: unknown };
 type MonsterData = {
   name?: unknown;
   img?: unknown;
@@ -20,8 +20,8 @@ export function parseMonster(key: string, value: unknown): Monster | null {
   const hpData = data.system?.attributes?.hp ?? data.actorData?.attributes?.hp;
   const hp = finiteNumber(hpData?.max ?? hpData?.value);
   if (hp === null || hp < 0) return null;
-  const hpFormula = typeof data.system?.attributes?.hp?.formula === "string" && data.system.attributes.hp.formula.trim()
-    ? data.system.attributes.hp.formula.trim() : undefined;
+  const rawFormula = data.system?.attributes?.hp?.formula ?? data.actorData?.attributes?.hp?.calculation;
+  const hpFormula = typeof rawFormula === "string" && rawFormula.trim() ? rawFormula.trim() : undefined;
   const init = data.system?.attributes?.init;
   const abilityName = typeof init?.ability === "string" && init.ability ? init.ability : "dex";
   const abilityScore = finiteNumber(data.system?.abilities?.[abilityName]?.value);

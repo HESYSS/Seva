@@ -144,5 +144,8 @@ test("монстр бросает HP и инициативу из JSON неза�
   expect(hpValue).toBeLessThanOrEqual(10);
   await page.getByRole("button", { name: /\+ Гоблин/ }).click();
   await page.getByLabel("Очередь ходов").getByRole("button", { name: /Гоблин/ }).click();
-  await expect(page.getByText("HP 7/7")).toBeVisible();
+  const goblinHp = await page.getByText(/^HP \d+\/\d+$/).textContent();
+  const goblinValue = Number(goblinHp?.match(/^HP (\d+)\//)?.[1]);
+  expect(goblinValue).toBeGreaterThanOrEqual(2);
+  expect(goblinValue).toBeLessThanOrEqual(12);
 });

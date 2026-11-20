@@ -529,7 +529,7 @@
       "hp": {
         "value": 7,
         "max": 7,
-        "calculation": ""
+        "calculation": "2к6"
       },
       "speed": {
         "value": "30 фт."
