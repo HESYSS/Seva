@@ -16,3 +16,10 @@
 .initiativePortrait[aria-pressed="true"] { outline: 2px solid #fbbf24; outline-offset: 2px; }
 .initiativePortrait:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
 .initiativePortrait span { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 50%; background: #0a0a0acc; text-shadow: 0 1px 1px #000; }
+.overlayPanel { top: 12px; }
+.initiativeDock { pointer-events: none; position: absolute; top: 12px; z-index: 10; display: flex; justify-content: center; }
+@media (max-width: 700px) {
+  .overlayPanel { top: 72px; }
+  .overlayPanelOpen { width: min(288px, calc(100vw - 76px)); }
+  .initiativeDock { left: 64px !important; right: 64px !important; }
+}

@@ -92,6 +92,8 @@ test("длинная очередь прокручивается к текуще
   for (let index = 0; index < 18; index++) await page.getByRole("button", { name: "+ Круг" }).click();
   const rail = page.getByLabel("Очередь ходов");
   await expect(rail.getByRole("listitem")).toHaveCount(18);
+  await expect(rail.getByRole("button").first()).toHaveAttribute("title", "Круг #1 · 10");
+  await expect(rail.getByRole("button").last()).toHaveAttribute("title", "Круг #18 · 10");
   for (let index = 0; index < 18; index++) await page.getByRole("button", { name: "Закончить ход" }).click();
   await expect.poll(async () => rail.evaluate(element => {
     const active = element.querySelector<HTMLElement>('[data-active="true"]');
@@ -100,4 +102,26 @@ test("длинная очередь прокручивается к текуще
     const inner = active.getBoundingClientRect();
     return element.scrollLeft > 0 && inner.left >= outer.left && inner.right <= outer.right;
   })).toBe(true);
+});
+
+test("узкий экран сохраняет карту и открывает панели по очереди", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const map = page.getByLabel("Поле боя");
+  await expect(page.getByRole("button", { name: "Показать библиотеку" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Показать панель боя" })).toBeVisible();
+  expect(await map.evaluate(element => element.getBoundingClientRect().width)).toBe(390);
+  const closedLibrary = await page.getByRole("complementary", { name: "Библиотека" }).boundingBox();
+  expect(closedLibrary?.width).toBeLessThan(60);
+  expect(closedLibrary?.height).toBeLessThan(60);
+  await page.screenshot({ path: "test-results/battle-map-mobile-closed.png", fullPage: true });
+  await page.getByRole("button", { name: "Показать библиотеку" }).click();
+  await page.getByRole("button", { name: "+ Герой" }).click();
+  await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Показать панель боя" }).click();
+  await expect(page.getByRole("button", { name: "+ Герой" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Закончить ход" }).click();
+  await page.getByLabel("Очередь ходов").getByRole("button").click();
+  await expect(page.getByText("Выбран: Герой")).toBeVisible();
+  await page.screenshot({ path: "test-results/battle-map-mobile.png", fullPage: true });
 });
