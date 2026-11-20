@@ -14,6 +14,7 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
   const [leftOpen, setLeftOpen] = useState(true), [rightOpen, setRightOpen] = useState(true);
   const [hpInput, setHpInput] = useState("10"), [initiativeInput, setInitiativeInput] = useState("10"), [error, setError] = useState("");
   const [damageInput, setDamageInput] = useState("1");
+  const [damageError, setDamageError] = useState("");
   const [zoomMode, setZoomMode] = useState(false), [spaceDown, setSpaceDown] = useState(false);
   const drag = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const pan = useRef<{ x: number; y: number } | null>(null);
@@ -33,19 +34,24 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
     window.addEventListener("keydown", down); window.addEventListener("keyup", up);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
   }, [dispatch, state.viewport]);
+  function placeAtMapCenter(token: ReturnType<typeof createToken>) {
+    const center = screenToWorld(state.viewport, window.innerWidth / 2, window.innerHeight / 2);
+    const index = state.tokens.length;
+    return { ...token, x: center.x + (index % 4) * 36 - 54, y: center.y + Math.floor(index / 4) * 36 };
+  }
   function add(kind: TokenKind) {
     try {
       const token = createToken({ kind, hpInput, initiativeInput, index: state.tokens.length });
-      dispatch({ type: "add", token }); setError("");
+      dispatch({ type: "add", token: placeAtMapCenter(token) }); setError("");
     } catch (e) { setError(e instanceof Error ? e.message : "Ошибка добавления"); }
   }
   function addMonster(monster: Monster) {
     try {
-      dispatch({ type: "add", token: createToken({ kind: "monster", hpInput: String(monster.hp), initiativeInput, index: state.tokens.length, label: monster.name, image: monster.image }) });
+      dispatch({ type: "add", token: placeAtMapCenter(createToken({ kind: "monster", hpInput: String(monster.hp), initiativeInput, index: state.tokens.length, label: monster.name, image: monster.image })) });
       setError("");
     } catch (e) { setError(e instanceof Error ? e.message : "Ошибка добавления монстра"); }
   }
-  return <div className="flex h-screen min-h-[500px] bg-neutral-950 text-neutral-100">
+  return <div className="relative h-screen min-h-[500px] overflow-hidden bg-neutral-950 text-neutral-100">
     <Sidebar side="left" open={leftOpen} onToggle={() => setLeftOpen(!leftOpen)}>
       <div className="mt-4 space-y-4"><h2 className="font-semibold">Токены</h2>
         <label className="block">Инициатива<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" value={initiativeInput} onChange={e => setInitiativeInput(e.target.value)} /></label>
@@ -53,19 +59,21 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
         <div className="grid grid-cols-2 gap-2">{tokenKinds.map(k => <button key={k.kind} className="rounded bg-neutral-700 p-2 hover:bg-neutral-600" onClick={() => add(k.kind)}>+ {k.label}</button>)}</div>
         <h3 className="font-semibold">Монстры</h3><div className="space-y-2">{monsters.map(monster => <button key={monster.key} className="block w-full rounded bg-neutral-700 p-2 text-left hover:bg-neutral-600" onClick={() => addMonster(monster)}>+ {monster.name}</button>)}</div>
         {error && <p role="alert" className="text-red-400">{error}</p>}
-        {selected && <div className="space-y-2 border-t border-neutral-700 pt-3"><p>Выбран: {selected.label}</p>
-          {selected.hp !== null && <form className="space-y-2" onSubmit={event => { event.preventDefault(); const amount = Number(damageInput); if (!damageInput.trim() || !Number.isInteger(amount) || amount <= 0) { setError("Введите положительное целое число урона"); return; } dispatch({ type: "damage", id: selected.id, amount }); setError(""); }}>
-            <label className="block">Урон<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" min="1" step="1" value={damageInput} onChange={event => setDamageInput(event.target.value)} /></label>
-            <button className="rounded bg-amber-700 p-2" type="submit">Нанести урон</button>
-          </form>}
-          <button className="rounded bg-red-800 p-2" onClick={() => dispatch({ type: "remove", id: selected.id })}>Удалить токен</button></div>}
       </div>
     </Sidebar>
-    <main className="relative min-w-0 flex-1 p-3"><div className="mb-2 flex items-center gap-3"><h1 className="font-semibold">Карта боя D&amp;D</h1><button aria-pressed={zoomMode} className={`rounded px-3 py-1 ${zoomMode ? "bg-blue-700" : "bg-neutral-700"}`} onClick={() => setZoomMode(!zoomMode)}>Масштаб</button><button className="rounded bg-neutral-700 px-3 py-1" onClick={() => dispatch({ type: "viewport", value: { scale: 1, offsetX: 0, offsetY: 0 } })}>Сбросить масштаб</button><span className="text-sm text-neutral-400">{Math.round(state.viewport.scale * 100)}%</span></div>
+    <main className="absolute inset-0"><div className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-neutral-950/90 p-2"><h1 className="font-semibold">Карта боя D&amp;D</h1><button aria-pressed={zoomMode} className={`rounded px-3 py-1 ${zoomMode ? "bg-blue-700" : "bg-neutral-700"}`} onClick={() => setZoomMode(!zoomMode)}>Масштаб</button><button className="rounded bg-neutral-700 px-3 py-1" onClick={() => dispatch({ type: "viewport", value: { scale: 1, offsetX: 0, offsetY: 0 } })}>Сбросить масштаб</button><span className="text-sm text-neutral-400">{Math.round(state.viewport.scale * 100)}%</span></div>
       <div className={styles.viewport} aria-label="Поле боя" style={{ cursor: spaceDown ? "grab" : zoomMode ? "zoom-in" : "default" }} onWheel={e => { if (!zoomMode) return; e.preventDefault(); const rect = e.currentTarget.getBoundingClientRect(); dispatch({ type: "viewport", value: zoomAt(state.viewport, e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.1 : 1 / 1.1) }); }} onPointerDown={e => { if (spaceDown && e.button === 0) { pan.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); } }} onPointerMove={e => { if (pan.current) { dispatch({ type: "viewport", value: { ...state.viewport, offsetX: state.viewport.offsetX + e.clientX - pan.current.x, offsetY: state.viewport.offsetY + e.clientY - pan.current.y } }); pan.current = { x: e.clientX, y: e.clientY }; return; } if (!drag.current) return; const rect = e.currentTarget.getBoundingClientRect(); const world = screenToWorld(state.viewport, e.clientX - rect.left, e.clientY - rect.top); dispatch({ type: "move", id: drag.current.id, x: world.x - drag.current.offsetX, y: world.y - drag.current.offsetY }); }} onPointerUp={() => { drag.current = null; pan.current = null; }}>
       <div className={styles.world} style={{ transform: `translate(${state.viewport.offsetX}px, ${state.viewport.offsetY}px) scale(${state.viewport.scale})` }}><div className={styles.grid} />{state.tokens.map(token => <button key={token.id} className={`${styles.token} ${styles[token.kind]}`} style={{ left: token.x, top: token.y, backgroundColor: token.color, backgroundImage: token.image ? `url(${token.image})` : undefined, backgroundSize: "cover" }} aria-label={`${token.label} ${token.id.slice(0, 6)}`} aria-pressed={selected?.id === token.id} onPointerDown={e => { if (spaceDown) return; const rect = e.currentTarget.parentElement!.parentElement!.getBoundingClientRect(); const world = screenToWorld(state.viewport, e.clientX - rect.left, e.clientY - rect.top); drag.current = { id: token.id, offsetX: world.x - token.x, offsetY: world.y - token.y }; e.currentTarget.setPointerCapture(e.pointerId); dispatch({ type: "select", id: token.id }); }} onPointerUp={() => { drag.current = null; }} onClick={() => dispatch({ type: "select", id: token.id })}>{token.hp !== null && <span className={styles.hp} style={{ width: `${100 * token.hp / Math.max(1, token.maxHp ?? 1)}%` }} />}</button>)}</div></div></main>
     <Sidebar side="right" open={rightOpen} onToggle={() => setRightOpen(!rightOpen)}>
-      <div className="mt-4"><h2 className="font-semibold">Инициатива</h2><button className="my-3 rounded bg-blue-700 p-2 disabled:opacity-50" disabled={!ordered.length} onClick={() => dispatch({ type: "next-turn" })}>Закончить ход</button><ol className="space-y-2">{ordered.map(token => <li key={token.id} className={`rounded p-2 ${state.turnTokenId === token.id ? "bg-blue-800" : "bg-neutral-800"}`}><button className="w-full text-left" onClick={() => dispatch({ type: "select", id: token.id })}>{token.label} · {token.initiative}{token.hp !== null ? ` · HP ${token.hp}/${token.maxHp}` : ""}</button></li>)}</ol></div>
+      <div className="mt-4 space-y-3"><h2 className="font-semibold">Панель боя</h2>
+        {selected && <div className="space-y-2 border-t border-neutral-700 pt-3"><p>Выбран: {selected.label}</p>
+          {selected.hp !== null && <form className="space-y-2" onSubmit={event => { event.preventDefault(); const amount = Number(damageInput); if (!damageInput.trim() || !Number.isInteger(amount) || amount <= 0) { setDamageError("Введите положительное целое число урона"); return; } dispatch({ type: "damage", id: selected.id, amount }); setDamageError(""); }}>
+            <p>HP {selected.hp}/{selected.maxHp}</p><label className="block">Урон<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" min="1" step="1" value={damageInput} onChange={event => setDamageInput(event.target.value)} /></label>
+            <button className="rounded bg-amber-700 p-2" type="submit">Нанести урон</button>
+          </form>}
+          {damageError && <p role="alert" className="text-red-400">{damageError}</p>}
+          <button className="rounded bg-red-800 p-2" onClick={() => dispatch({ type: "remove", id: selected.id })}>Удалить токен</button></div>}
+        <h3 className="font-semibold">Инициатива</h3><button className="rounded bg-blue-700 p-2 disabled:opacity-50" disabled={!ordered.length} onClick={() => dispatch({ type: "next-turn" })}>Закончить ход</button><ol className="space-y-2">{ordered.map(token => <li key={token.id} className={`rounded p-2 ${state.turnTokenId === token.id ? "bg-blue-800" : "bg-neutral-800"}`}><button className="w-full text-left" onClick={() => dispatch({ type: "select", id: token.id })}>{token.label} · {token.initiative}{token.hp !== null ? ` · HP ${token.hp}/${token.maxHp}` : ""}</button></li>)}</ol></div>
     </Sidebar>
   </div>;
 }

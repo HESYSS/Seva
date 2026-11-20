@@ -12,7 +12,7 @@ test("каркас карты открывается", async ({ page }) => {
   await page.getByRole("button", { name: "+ Квадрат" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(2);
   await page.getByRole("button", { name: "Масштаб", exact: true }).click();
-  await page.getByLabel("Поле боя").hover({ position: { x: 200, y: 200 } });
+  await page.getByLabel("Поле боя").hover({ position: { x: 500, y: 200 } });
   await page.mouse.wheel(0, -120);
   await expect(page.getByText("110%", { exact: true })).toBeVisible();
   await page.keyboard.down("Space");
@@ -29,6 +29,12 @@ test("каркас карты открывается", async ({ page }) => {
   await page.getByRole("button", { name: "Закончить ход" }).click();
   await page.getByRole("button", { name: /\+ Гоблин/ }).click();
   await expect(page.getByRole("listitem")).toHaveCount(2);
+  const mapWidth = await page.getByLabel("Поле боя").evaluate(element => element.getBoundingClientRect().width);
+  await page.getByRole("button", { name: "Скрыть библиотеку" }).click();
+  await page.getByRole("button", { name: "Скрыть панель боя" }).click();
+  expect(await page.getByLabel("Поле боя").evaluate(element => element.getBoundingClientRect().width)).toBe(mapWidth);
+  await page.getByRole("button", { name: "Показать библиотеку" }).click();
+  await page.getByRole("button", { name: "Показать панель боя" }).click();
   await page.screenshot({ path: "test-results/battle-map.png", fullPage: true });
   expect(errors).toEqual([]);
 });
