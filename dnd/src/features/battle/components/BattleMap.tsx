@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useBattle } from "./BattleProvider";
 import { orderedTokens } from "../domain/initiative";
-import { createToken, tokenKinds } from "../domain/tokenFactory";
+import { createMonsterToken, createToken, tokenKinds } from "../domain/tokenFactory";
 import type { Token, TokenKind } from "../domain/types";
 import { screenToWorld, zoomAt } from "../domain/viewport";
 import type { Monster } from "../repository/monsters";
@@ -87,17 +87,18 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
   }
   function addMonster(monster: Monster) {
     try {
-      dispatch({ type: "add", token: placeAtMapCenter(createToken({ kind: "monster", hpInput: String(monster.hp), initiativeInput, index: state.tokens.length, label: monster.name, image: monster.image })) });
+      dispatch({ type: "add", token: placeAtMapCenter(createMonsterToken(monster, state.tokens.length)) });
       setError("");
     } catch (e) { setError(e instanceof Error ? e.message : "Ошибка добавления монстра"); }
   }
   return <div className="relative h-screen min-h-[500px] overflow-hidden bg-neutral-950 text-neutral-100">
     <Sidebar side="left" open={leftOpen} onToggle={() => togglePanel("left")}>
       <div className="mt-4 space-y-4"><h2 className="font-semibold">Библиотека</h2>
-        <label className="block">Инициатива<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" value={initiativeInput} onChange={e => setInitiativeInput(e.target.value)} /></label>
-        <label className="block">HP<input className="mt-1 w-full rounded bg-neutral-800 p-2" value={hpInput} onChange={e => setHpInput(e.target.value)} /></label>
+        <h3 className="font-semibold">Герой и фигуры</h3>
+        <label className="block">Инициатива героя и фигур<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" value={initiativeInput} onChange={e => setInitiativeInput(e.target.value)} /></label>
+        <label className="block">HP фигур<input className="mt-1 w-full rounded bg-neutral-800 p-2" value={hpInput} onChange={e => setHpInput(e.target.value)} /></label>
         <div className="grid grid-cols-2 gap-2">{tokenKinds.map(k => <button key={k.kind} className="rounded bg-neutral-700 p-2 hover:bg-neutral-600" onClick={() => add(k.kind)}>+ {k.label}</button>)}</div>
-        <h3 className="font-semibold">Монстры</h3><div className="space-y-2">{monsters.map(monster => <button key={monster.key} className="flex w-full items-center gap-2 rounded bg-neutral-700 p-2 text-left hover:bg-neutral-600" onClick={() => addMonster(monster)}><span aria-hidden="true" className={styles.monsterIcon} style={{ backgroundImage: `${monster.image ? `url("${monster.image}"), ` : ""}url("/monster-fallback.svg")` }} /><span>+ {monster.name}</span></button>)}</div>
+        <h3 className="font-semibold">Монстры</h3><p className="text-xs text-neutral-400">HP и инициатива рассчитываются при добавлении.</p><div className="space-y-2">{monsters.map(monster => <button key={monster.key} className="flex w-full items-center gap-2 rounded bg-neutral-700 p-2 text-left hover:bg-neutral-600" onClick={() => addMonster(monster)}><span aria-hidden="true" className={styles.monsterIcon} style={{ backgroundImage: `${monster.image ? `url("${monster.image}"), ` : ""}url("/monster-fallback.svg")` }} /><span>+ {monster.name}</span></button>)}</div>
         {error && <p role="alert" className="text-red-400">{error}</p>}
       </div>
     </Sidebar>

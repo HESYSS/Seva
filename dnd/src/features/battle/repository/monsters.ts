@@ -1,18 +1,48 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-export type Monster = { key: string; name: string; hp: number; image?: string };
+export type Monster = { key: string; name: string; hp: number; hpFormula?: string; initiativeModifier: number; image?: string };
+type Attribute = { value?: unknown; mod?: unknown; max?: unknown };
+type MonsterData = {
+  name?: unknown;
+  img?: unknown;
+  system?: { attributes?: { hp?: { max?: unknown; value?: unknown; formula?: unknown }; init?: { ability?: unknown; bonus?: unknown } }; abilities?: Record<string, Attribute> };
+  actorData?: { attributes?: Record<string, Attribute> };
+};
+function finiteNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+export function parseMonster(key: string, value: unknown): Monster | null {
+  if (!value || typeof value !== "object") return null;
+  const data = value as MonsterData;
+  const hpData = data.system?.attributes?.hp ?? data.actorData?.attributes?.hp;
+  const hp = finiteNumber(hpData?.max ?? hpData?.value);
+  if (hp === null || hp < 0) return null;
+  const hpFormula = typeof data.system?.attributes?.hp?.formula === "string" && data.system.attributes.hp.formula.trim()
+    ? data.system.attributes.hp.formula.trim() : undefined;
+  const init = data.system?.attributes?.init;
+  const abilityName = typeof init?.ability === "string" && init.ability ? init.ability : "dex";
+  const abilityScore = finiteNumber(data.system?.abilities?.[abilityName]?.value);
+  const legacyMod = finiteNumber(data.actorData?.attributes?.[abilityName]?.mod);
+  const abilityModifier = abilityScore === null ? legacyMod ?? 0 : Math.floor((abilityScore - 10) / 2);
+  const bonus = finiteNumber(init?.bonus) ?? 0;
+  return {
+    key,
+    name: typeof data.name === "string" ? data.name : key,
+    hp,
+    hpFormula,
+    initiativeModifier: abilityModifier + bonus,
+    image: typeof data.img === "string" ? data.img : undefined,
+  };
+}
 const files = ["Goblin", "Kobold", "Cultist", "Ambush Drake"] as const;
 export async function getMonsters(): Promise<Monster[]> {
   const result = await Promise.all(files.map(async (key): Promise<Monster | null> => {
     try {
       const raw = await readFile(path.join(process.cwd(), "jsonDocument", `${key}.json`), "utf8");
-      const data: unknown = JSON.parse(raw);
-      if (!data || typeof data !== "object") return null;
-      const monster = data as { name?: unknown; img?: unknown; system?: { attributes?: { hp?: { max?: unknown; value?: unknown } } }; actorData?: { attributes?: { hp?: { max?: unknown; value?: unknown } } } };
-      const hp = Number(monster.system?.attributes?.hp?.max ?? monster.system?.attributes?.hp?.value ?? monster.actorData?.attributes?.hp?.max ?? monster.actorData?.attributes?.hp?.value);
-      if (!Number.isFinite(hp) || hp < 0) return null;
-      return { key, name: typeof monster.name === "string" ? monster.name : key, hp, image: typeof monster.img === "string" ? monster.img : undefined };
+      return parseMonster(key, JSON.parse(raw) as unknown);
     } catch { return null; }
   }));
   return result.filter((item): item is Monster => item !== null);

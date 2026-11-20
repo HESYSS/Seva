@@ -127,3 +127,22 @@ test("узкий экран сохраняет карту и открывает 
   await expect(page.getByText("Выбран: Герой")).toBeVisible();
   await page.screenshot({ path: "test-results/battle-map-mobile.png", fullPage: true });
 });
+
+test("монстр бросает HP и инициативу из JSON независимо от полей фигур", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("spinbutton", { name: "Инициатива героя и фигур" }).fill("99");
+  await page.getByRole("textbox", { name: "HP фигур" }).fill("100");
+  await page.getByRole("button", { name: /\+ Кобольд/ }).click();
+  const portrait = page.getByLabel("Очередь ходов").getByRole("button");
+  const title = await portrait.getAttribute("title");
+  expect(Number(title?.split(" · ").at(-1))).toBeGreaterThanOrEqual(3);
+  expect(Number(title?.split(" · ").at(-1))).toBeLessThanOrEqual(22);
+  await portrait.click();
+  const hp = await page.getByText(/^HP \d+\/\d+$/).textContent();
+  const hpValue = Number(hp?.match(/^HP (\d+)\//)?.[1]);
+  expect(hpValue).toBeGreaterThanOrEqual(0);
+  expect(hpValue).toBeLessThanOrEqual(10);
+  await page.getByRole("button", { name: /\+ Гоблин/ }).click();
+  await page.getByLabel("Очередь ходов").getByRole("button", { name: /Гоблин/ }).click();
+  await expect(page.getByText("HP 7/7")).toBeVisible();
+});
