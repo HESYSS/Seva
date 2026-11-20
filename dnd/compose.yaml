@@ -1,0 +1,13 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: seva
+      POSTGRES_USER: seva
+      POSTGRES_PASSWORD: seva
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - seva-postgres:/var/lib/postgresql/data
+volumes:
+  seva-postgres:

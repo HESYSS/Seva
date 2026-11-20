@@ -7,3 +7,9 @@ Next.js, React и TypeScript. Доступны карта, токены геро
 Проверки: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`.
 
 JSON монстров хранится в `jsonDocument/`. Старый прототип и исходные изображения сохранены в ветке `legacy/plain-js`.
+
+## PostgreSQL
+
+Скопируйте `.env.example` в `.env.local`, задайте длинный случайный `BATTLE_ADMIN_TOKEN` и запустите PostgreSQL: `docker compose up -d`. Затем выполните `npm run db:migrate`. Миграция создаёт карту «Гринест» и сцену с ID `22222222-2222-4222-8222-222222222222`.
+
+Серверный API `GET/PUT /api/scenes/{id}` требует заголовок `Authorization: Bearer <BATTLE_ADMIN_TOKEN>`. PUT принимает полную сцену и её `version`; если сцена уже изменилась, возвращает 409 вместо перезаписи. До отдельного входа мастера и игроков не публикуйте этот API без HTTPS и защиты токена. Интерфейс пока использует локальное состояние; загрузка и сохранение сцены через него будут подключены в следующем этапе.
