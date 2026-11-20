@@ -27,8 +27,11 @@ test("каркас карты открывается", async ({ page }) => {
   await page.getByRole("button", { name: "Удалить токен" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await page.getByRole("button", { name: "Закончить ход" }).click();
+  await expect(page.getByRole("button", { name: /Герой, инициатива/ })).toHaveAttribute("data-active", "true");
   await page.getByRole("button", { name: /\+ Гоблин/ }).click();
   await expect(page.getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: /Гоблин \[Goblin\], инициатива/ }).click();
+  await expect(page.getByText("Выбран: Гоблин [Goblin]")).toBeVisible();
   const mapWidth = await page.getByLabel("Поле боя").evaluate(element => element.getBoundingClientRect().width);
   await page.getByRole("button", { name: "Скрыть библиотеку" }).click();
   await page.getByRole("button", { name: "Скрыть панель боя" }).click();
@@ -73,4 +76,19 @@ test("смертельный урон удаляет выбранного вра
   await page.getByRole("button", { name: "Нанести урон" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /Ромб [a-f0-9]/ })).toBeVisible();
+});
+
+test("длинная очередь прокручивается к текущему жетону", async ({ page }) => {
+  await page.goto("/");
+  for (let index = 0; index < 18; index++) await page.getByRole("button", { name: "+ Круг" }).click();
+  const rail = page.getByLabel("Очередь ходов");
+  await expect(rail.getByRole("listitem")).toHaveCount(18);
+  for (let index = 0; index < 18; index++) await page.getByRole("button", { name: "Закончить ход" }).click();
+  await expect.poll(async () => rail.evaluate(element => {
+    const active = element.querySelector<HTMLElement>('[data-active="true"]');
+    if (!active) return false;
+    const outer = element.getBoundingClientRect();
+    const inner = active.getBoundingClientRect();
+    return element.scrollLeft > 0 && inner.left >= outer.left && inner.right <= outer.right;
+  })).toBe(true);
 });
