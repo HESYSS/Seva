@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useReducer, useRef, useState } from "react";
-import { battleReducer, initialBattleState } from "../domain/reducer";
+import { useEffect, useRef, useState } from "react";
+import { useBattle } from "./BattleProvider";
 import { orderedTokens } from "../domain/initiative";
 import { createToken, tokenKinds } from "../domain/tokenFactory";
 import type { TokenKind } from "../domain/types";
@@ -10,7 +10,7 @@ import styles from "./BattleMap.module.css";
 import { Sidebar } from "./Sidebar";
 
 export function BattleMap({ monsters }: { monsters: Monster[] }) {
-  const [state, dispatch] = useReducer(battleReducer, initialBattleState);
+  const { state, dispatch } = useBattle();
   const [leftOpen, setLeftOpen] = useState(true), [rightOpen, setRightOpen] = useState(true);
   const [hpInput, setHpInput] = useState("10"), [initiativeInput, setInitiativeInput] = useState("10"), [error, setError] = useState("");
   const [zoomMode, setZoomMode] = useState(false), [spaceDown, setSpaceDown] = useState(false);
@@ -31,7 +31,7 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
     function up(event: KeyboardEvent) { if (event.code === "Space") { setSpaceDown(false); pan.current = null; } }
     window.addEventListener("keydown", down); window.addEventListener("keyup", up);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
-  }, [state.viewport]);
+  }, [dispatch, state.viewport]);
   function add(kind: TokenKind) {
     try {
       const token = createToken({ kind, hpInput, initiativeInput, index: state.tokens.length });
