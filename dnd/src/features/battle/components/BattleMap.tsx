@@ -13,6 +13,7 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
   const { state, dispatch } = useBattle();
   const [leftOpen, setLeftOpen] = useState(true), [rightOpen, setRightOpen] = useState(true);
   const [hpInput, setHpInput] = useState("10"), [initiativeInput, setInitiativeInput] = useState("10"), [error, setError] = useState("");
+  const [damageInput, setDamageInput] = useState("1");
   const [zoomMode, setZoomMode] = useState(false), [spaceDown, setSpaceDown] = useState(false);
   const drag = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const pan = useRef<{ x: number; y: number } | null>(null);
@@ -53,7 +54,10 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
         <h3 className="font-semibold">Монстры</h3><div className="space-y-2">{monsters.map(monster => <button key={monster.key} className="block w-full rounded bg-neutral-700 p-2 text-left hover:bg-neutral-600" onClick={() => addMonster(monster)}>+ {monster.name}</button>)}</div>
         {error && <p role="alert" className="text-red-400">{error}</p>}
         {selected && <div className="space-y-2 border-t border-neutral-700 pt-3"><p>Выбран: {selected.label}</p>
-          {selected.hp !== null && <button className="rounded bg-amber-700 p-2" onClick={() => { const raw = prompt("Урон"); if (raw === null) return; const amount = Number(raw); if (Number.isFinite(amount) && amount >= 0) dispatch({ type: "damage", id: selected.id, amount }); else setError("Неверный урон"); }}>Нанести урон</button>}
+          {selected.hp !== null && <form className="space-y-2" onSubmit={event => { event.preventDefault(); const amount = Number(damageInput); if (!damageInput.trim() || !Number.isInteger(amount) || amount <= 0) { setError("Введите положительное целое число урона"); return; } dispatch({ type: "damage", id: selected.id, amount }); setError(""); }}>
+            <label className="block">Урон<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" min="1" step="1" value={damageInput} onChange={event => setDamageInput(event.target.value)} /></label>
+            <button className="rounded bg-amber-700 p-2" type="submit">Нанести урон</button>
+          </form>}
           <button className="rounded bg-red-800 p-2" onClick={() => dispatch({ type: "remove", id: selected.id })}>Удалить токен</button></div>}
       </div>
     </Sidebar>

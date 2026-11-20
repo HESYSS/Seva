@@ -5,5 +5,5 @@ import nextTs from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "node_modules/**", "playwright-report/**", "test-results/**", "Hero.js", "InitiativeSort.js", "allEnemis.js", "oval.js", "rhombus.js", "square.js", "rin.js", "scriptsLeft.js", "scriptsRight.js", "zoom.js", "тест/**"]),
+  globalIgnores([".next/**", ".next-e2e/**", "node_modules/**", "playwright-report/**", "test-results/**", "Hero.js", "InitiativeSort.js", "allEnemis.js", "oval.js", "rhombus.js", "square.js", "rin.js", "scriptsLeft.js", "scriptsRight.js", "zoom.js", "тест/**"]),
 ]);

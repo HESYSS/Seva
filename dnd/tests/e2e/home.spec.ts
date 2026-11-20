@@ -63,7 +63,7 @@ test("смертельный урон удаляет выбранного вра
   await page.getByRole("button", { name: "+ Квадрат" }).click();
   await page.getByRole("button", { name: "+ Ромб" }).click();
   await page.getByRole("button", { name: /Квадрат [a-f0-9]/ }).click();
-  page.once("dialog", dialog => dialog.accept("10"));
+  await page.getByRole("spinbutton", { name: "Урон" }).fill("10");
   await page.getByRole("button", { name: "Нанести урон" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /Ромб [a-f0-9]/ })).toBeVisible();
