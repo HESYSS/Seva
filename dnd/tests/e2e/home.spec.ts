@@ -57,3 +57,14 @@ test("жетон двигается отдельно от камеры при pa
   expect(await world.evaluate(element => (element as HTMLElement).style.transform)).not.toBe(originalTransform);
   expect(await token.evaluate(element => (element as HTMLElement).style.left)).toBe(after.left);
 });
+
+test("смертельный урон удаляет выбранного врага, сохраняя другого", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "+ Квадрат" }).click();
+  await page.getByRole("button", { name: "+ Ромб" }).click();
+  await page.getByRole("button", { name: /Квадрат [a-f0-9]/ }).click();
+  page.once("dialog", dialog => dialog.accept("10"));
+  await page.getByRole("button", { name: "Нанести урон" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Ромб [a-f0-9]/ })).toBeVisible();
+});

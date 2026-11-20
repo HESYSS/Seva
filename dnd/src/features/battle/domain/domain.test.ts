@@ -9,6 +9,13 @@ const token = (id: string, initiative: number, createdAt = 1): Token => ({ id, i
 it("HP parses dice and clamps damage", () => { expect(rollHp("2к6 + 3", () => 0)).toBe(5); expect(applyDamage(10, 15)).toBe(0); expect(() => rollHp("2d0")).toThrow(); });
 it("initiative has stable order and cycles", () => { const tokens = [token("b", 12, 2), token("a", 12, 1), token("c", 8)]; expect(orderedTokens(tokens).map(t => t.id)).toEqual(["a", "b", "c"]); expect(nextTurn(tokens, "c")).toBe("a"); });
 it("removes the selected token only", () => { const state = { ...initialBattleState, tokens: [token("a", 10), token("b", 5)], selectedTokenId: "a", turnTokenId: "a" }; const result = battleReducer(state, { type: "remove", id: "a" }); expect(result.tokens.map(t => t.id)).toEqual(["b"]); expect(result.selectedTokenId).toBeNull(); expect(result.turnTokenId).toBe("b"); });
+it("fatal damage removes only its target", () => {
+  const state = { ...initialBattleState, tokens: [token("a", 10), token("b", 5)], selectedTokenId: "a", turnTokenId: "a" };
+  const result = battleReducer(state, { type: "damage", id: "a", amount: 10 });
+  expect(result.tokens.map(t => t.id)).toEqual(["b"]);
+  expect(result.selectedTokenId).toBeNull();
+  expect(result.turnTokenId).toBe("b");
+});
 it("uses one factory for every shape with unique ids", () => {
   const tokens = tokenKinds.map((item, index) => createToken({ kind: item.kind, hpInput: "8", initiativeInput: "12", index }));
   expect(new Set(tokens.map(t => t.id)).size).toBe(4);
