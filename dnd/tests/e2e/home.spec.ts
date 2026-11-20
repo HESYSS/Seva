@@ -33,6 +33,7 @@ test("каркас карты открывается", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Герой, инициатива/ })).toHaveAttribute("data-active", "true");
   await page.getByRole("button", { name: /\+ Гоблин/ }).click();
   await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: /\+ Гоблин/ }).locator('[aria-hidden="true"]')).toHaveCSS("background-image", /goblin\.webp/);
   await expect(page.getByLabel("Очередь ходов").getByRole("button").last()).toBeEmpty();
   await page.getByRole("button", { name: /Гоблин \[Goblin\], инициатива/ }).click();
   await expect(page.getByText("Выбран: Гоблин [Goblin]")).toBeVisible();
