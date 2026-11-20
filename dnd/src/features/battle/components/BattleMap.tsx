@@ -2,15 +2,10 @@
 import { useReducer, useRef, useState } from "react";
 import { battleReducer, initialBattleState } from "../domain/reducer";
 import { orderedTokens } from "../domain/initiative";
-import { rollHp } from "../domain/hp";
-import type { Token, TokenKind } from "../domain/types";
+import { createToken, tokenKinds } from "../domain/tokenFactory";
+import type { TokenKind } from "../domain/types";
 import styles from "./BattleMap.module.css";
 
-const kinds: { kind: TokenKind; label: string }[] = [{ kind: "hero", label: "Герой" }, { kind: "circle", label: "Круг" }, { kind: "square", label: "Квадрат" }, { kind: "rhombus", label: "Ромб" }];
-const colors = ["#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7"];
-function createToken(kind: TokenKind, hp: number | null, initiative: number, index: number): Token {
-  return { id: crypto.randomUUID(), kind, label: kinds.find(k => k.kind === kind)?.label ?? kind, x: 100 + index * 30, y: 100 + index * 30, hp, maxHp: hp, initiative, color: colors[index % colors.length], createdAt: Date.now() };
-}
 export function BattleMap() {
   const [state, dispatch] = useReducer(battleReducer, initialBattleState);
   const [leftOpen, setLeftOpen] = useState(true), [rightOpen, setRightOpen] = useState(true);
@@ -20,9 +15,7 @@ export function BattleMap() {
   const ordered = orderedTokens(state.tokens);
   function add(kind: TokenKind) {
     try {
-      const hp = kind === "hero" ? null : rollHp(hpInput), initiative = Number(initiativeInput);
-      if (!Number.isFinite(initiative)) throw new Error("Неверная инициатива");
-      const token = createToken(kind, hp, initiative, state.tokens.length);
+      const token = createToken({ kind, hpInput, initiativeInput, index: state.tokens.length });
       dispatch({ type: "add", token }); setError("");
     } catch (e) { setError(e instanceof Error ? e.message : "Ошибка добавления"); }
   }
@@ -32,7 +25,7 @@ export function BattleMap() {
       {leftOpen && <div className="mt-4 space-y-4"><h2 className="font-semibold">Токены</h2>
         <label className="block">Инициатива<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" value={initiativeInput} onChange={e => setInitiativeInput(e.target.value)} /></label>
         <label className="block">HP<input className="mt-1 w-full rounded bg-neutral-800 p-2" value={hpInput} onChange={e => setHpInput(e.target.value)} /></label>
-        <div className="grid grid-cols-2 gap-2">{kinds.map(k => <button key={k.kind} className="rounded bg-neutral-700 p-2 hover:bg-neutral-600" onClick={() => add(k.kind)}>+ {k.label}</button>)}</div>
+        <div className="grid grid-cols-2 gap-2">{tokenKinds.map(k => <button key={k.kind} className="rounded bg-neutral-700 p-2 hover:bg-neutral-600" onClick={() => add(k.kind)}>+ {k.label}</button>)}</div>
         {error && <p role="alert" className="text-red-400">{error}</p>}
         {selected && <div className="space-y-2 border-t border-neutral-700 pt-3"><p>Выбран: {selected.label}</p>
           {selected.hp !== null && <button className="rounded bg-amber-700 p-2" onClick={() => { const raw = prompt("Урон"); if (raw === null) return; const amount = Number(raw); if (Number.isFinite(amount) && amount >= 0) dispatch({ type: "damage", id: selected.id, amount }); else setError("Неверный урон"); }}>Нанести урон</button>}
