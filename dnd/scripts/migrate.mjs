@@ -1,5 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 import nextEnv from "@next/env";
 import pg from "pg";
 
@@ -20,5 +21,12 @@ try {
       }
       await client.query("COMMIT");
     } catch (error) { await client.query("ROLLBACK"); throw error; }
+  }
+  const bytes = await readFile(join(process.cwd(), "public", "maps", "battle.jpg"));
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  for (const variant of ["gm", "players"]) {
+    await client.query(`INSERT INTO map_images (map_id, variant, mime_type, sha256, bytes)
+      VALUES ('11111111-1111-4111-8111-111111111111', $1, 'image/jpeg', $2, $3)
+      ON CONFLICT (map_id, variant) DO NOTHING`, [variant, hash, bytes]);
   }
 } finally { await client.end(); }

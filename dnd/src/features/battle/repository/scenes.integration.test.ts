@@ -1,5 +1,4 @@
 import { expect, it } from "vitest";
-import { createScene } from "../domain/scene";
 import { database } from "./database";
 import { getScene, saveScene } from "./scenes";
 

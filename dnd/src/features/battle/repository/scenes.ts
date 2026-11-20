@@ -1,7 +1,8 @@
 import { database } from "./database";
 import type { BattleScene } from "../domain/scene";
+import { DEFAULT_SCENE_ID } from "../domain/defaultIds";
 
-export const DEFAULT_SCENE_ID = "22222222-2222-4222-8222-222222222222";
+export { DEFAULT_SCENE_ID };
 type Snapshot = Pick<BattleScene, "tokens" | "selectedTokenId" | "turnTokenId" | "viewport" | "journal">;
 type SceneRow = { id: string; map_id: string; name: string; round: number; version: number; snapshot: Snapshot; updated_at: Date };
 function toScene(row: SceneRow): BattleScene {

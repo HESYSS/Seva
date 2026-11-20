@@ -4,6 +4,7 @@ import type { BattleAction, BattleState } from "./types";
 export const initialBattleState: BattleState = { tokens: [], selectedTokenId: null, turnTokenId: null, viewport: { scale: 1, offsetX: 0, offsetY: 0 } };
 export function battleReducer(state: BattleState, action: BattleAction): BattleState {
   switch (action.type) {
+    case "hydrate": return action.state;
     case "add": return state.tokens.some(t => t.id === action.token.id) ? state : { ...state, tokens: [...state.tokens, action.token] };
     case "move": return Number.isFinite(action.x) && Number.isFinite(action.y) ? { ...state, tokens: state.tokens.map(t => t.id === action.id ? { ...t, x: action.x, y: action.y } : t) } : state;
     case "select": return { ...state, selectedTokenId: action.id };

@@ -1,0 +1,25 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { createMap, getPlayerMapImage, listMaps } from "./maps";
+import { database } from "./database";
+
+it.skipIf(!process.env.TEST_DATABASE_URL)("stores an uploaded image as binary data and exposes its player copy", async () => {
+  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+  const bytes = await readFile(join(process.cwd(), "public", "maps", "battle.jpg"));
+  const map = await createMap("QA карта", bytes);
+  try {
+    expect(map).toMatchObject({ name: "QA карта", width: 2064, height: 1538 });
+    expect((await listMaps()).some(item => item.id === map.id)).toBe(true);
+    const image = await getPlayerMapImage(map.id);
+    expect(image?.mimeType).toBe("image/jpeg");
+    expect(image?.bytes.equals(bytes)).toBe(true);
+  } finally {
+    await database().query("DELETE FROM maps WHERE id = $1", [map.id]);
+    await database().end();
+  }
+});
+
+it("rejects invalid map image data before inserting a map", async () => {
+  await expect(createMap("Плохая карта", Buffer.from("not an image"))).rejects.toThrow();
+});
