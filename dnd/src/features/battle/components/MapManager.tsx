@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useBattle } from "./BattleProvider";
 import type { BattleMapRecord, BattleScene, SceneToken } from "../domain/scene";
 import { DEFAULT_SCENE_ID } from "../domain/defaultIds";
@@ -15,34 +15,37 @@ async function responseData<T>(response: Response): Promise<T> {
 
 export function MapManager({ onMapChange }: { onMapChange: (id: string) => void }) {
   const { state, dispatch } = useBattle();
-  const [keyInput, setKeyInput] = useState("");
-  const [adminToken, setAdminToken] = useState("");
+  const stateRef = useRef(state);
   const [maps, setMaps] = useState<BattleMapRecord[]>([]);
   const [scene, setScene] = useState<BattleScene | null>(null);
   const [mapName, setMapName] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  function auth(token: string) { return { Authorization: `Bearer ${token}` }; }
-  async function connect(event: FormEvent) {
-    event.preventDefault();
-    if (state.tokens.length) { setError("Подключите сцену до добавления токенов, чтобы не потерять текущий бой."); return; }
-    setBusy(true); setError("");
-    try {
-      const [loaded, available] = await Promise.all([
-        fetch(`/api/scenes/${DEFAULT_SCENE_ID}`, { headers: auth(keyInput) }).then(responseData<BattleScene>),
-        fetch("/api/maps", { headers: auth(keyInput) }).then(responseData<BattleMapRecord[]>),
-      ]);
-      setAdminToken(keyInput); setKeyInput(""); setScene(loaded); setMaps(available);
-      dispatch({ type: "hydrate", state: { tokens: loaded.tokens, selectedTokenId: loaded.selectedTokenId,
-        turnTokenId: loaded.turnTokenId, viewport: loaded.viewport } });
-      onMapChange(loaded.mapId);
-      setNotice(`Сцена «${loaded.name}» загружена.`);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Не удалось подключиться"); }
-    finally { setBusy(false); }
-  }
+  useEffect(() => { stateRef.current = state; }, [state]);
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const [loaded, available] = await Promise.all([
+          fetch(`/api/scenes/${DEFAULT_SCENE_ID}`).then(responseData<BattleScene>),
+          fetch("/api/maps").then(responseData<BattleMapRecord[]>),
+        ]);
+        if (cancelled) return;
+        if (stateRef.current.tokens.length) { setError("Сцена не загружена: на карте уже есть несохранённые токены."); return; }
+        setScene(loaded); setMaps(available);
+        dispatch({ type: "hydrate", state: { tokens: loaded.tokens, selectedTokenId: loaded.selectedTokenId,
+          turnTokenId: loaded.turnTokenId, viewport: loaded.viewport } });
+        onMapChange(loaded.mapId);
+      } catch { if (!cancelled) setError("Карты недоступны. Проверьте PostgreSQL и перезапустите сайт."); }
+      finally { if (!cancelled) setLoading(false); }
+    }
+    void load();
+    return () => { cancelled = true; };
+  }, [dispatch, onMapChange]);
 
   async function saveCurrent(nextMapId: string): Promise<boolean> {
     if (!scene || busy) return false;
@@ -54,7 +57,7 @@ export function MapManager({ onMapChange }: { onMapChange: (id: string) => void 
     });
     try {
       const saved = await responseData<BattleScene>(await fetch(`/api/scenes/${scene.id}`, {
-        method: "PUT", headers: { ...auth(adminToken), "Content-Type": "application/json" },
+        method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...scene, mapId: nextMapId, name: nextMapId === scene.mapId ? scene.name : maps.find(map => map.id === nextMapId)?.name ?? scene.name,
           tokens, selectedTokenId: state.selectedTokenId,
           turnTokenId: state.turnTokenId, viewport: state.viewport }),
@@ -71,33 +74,36 @@ export function MapManager({ onMapChange }: { onMapChange: (id: string) => void 
     setBusy(true); setError("");
     const form = new FormData(); form.set("name", mapName); form.set("image", file);
     try {
-      const created = await responseData<BattleMapRecord>(await fetch("/api/maps", { method: "POST", headers: auth(adminToken), body: form }));
+      const created = await responseData<BattleMapRecord>(await fetch("/api/maps", { method: "POST", body: form }));
       setMaps(previous => [...previous, created]); setMapName(""); setFile(null);
       setNotice("Карта добавлена. Выберите её в списке, чтобы привязать к сцене.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Не удалось добавить карту"); }
     finally { setBusy(false); }
   }
 
-  return <section className="space-y-2 border-b border-neutral-700 pb-4" aria-label="Карты и сохранение">
-    <h2 className="font-semibold">Карта сцены</h2>
-    {!scene ? <form className="space-y-2" onSubmit={connect}>
-      <label className="block text-sm">Ключ мастера<input className={inputClass} type="password" autoComplete="off" value={keyInput} onChange={event => setKeyInput(event.target.value)} required /></label>
-      <button className="w-full rounded bg-blue-700 p-2 disabled:opacity-50" disabled={busy}>Подключить сцену</button>
-    </form> : <>
-      <label className="block text-sm">Карта<select className={inputClass} value={scene.mapId} disabled={busy} onChange={event => void saveCurrent(event.target.value)}>
-        {maps.map(map => <option key={map.id} value={map.id}>{map.name}</option>)}
-      </select></label>
-      <button className="w-full rounded bg-neutral-700 p-2 disabled:opacity-50" disabled={busy} onClick={() => void saveCurrent(scene.mapId)}>Сохранить бой</button>
-      <details className="border-t border-neutral-700 pt-2 text-sm">
-        <summary className="cursor-pointer rounded p-1 focus-visible:outline-2 focus-visible:outline-blue-400">Добавить карту</summary>
-        <form className="space-y-2 pt-2" onSubmit={upload}>
-          <label className="block">Название новой карты<input className={inputClass} value={mapName} maxLength={150} onChange={event => setMapName(event.target.value)} required /></label>
-          <label className="block">Изображение<input className={inputClass} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setFile(event.target.files?.[0] ?? null)} required /></label>
-          <button className="w-full rounded bg-neutral-700 p-2 disabled:opacity-50" disabled={busy || !file}>Загрузить карту</button>
-        </form>
-      </details>
-    </>}
-    {notice && <p role="status" className="text-sm text-green-300">{notice}</p>}
-    {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+  return <section className="border-t border-neutral-700 pt-3" aria-label="Карты">
+    <details className="text-sm">
+      <summary className="cursor-pointer rounded py-1 font-semibold focus-visible:outline-2 focus-visible:outline-blue-400">
+        Карты{scene ? <span className="ml-1 font-normal text-neutral-400">· {scene.name}</span> : loading ? <span className="ml-1 font-normal text-neutral-400">· загрузка</span> : null}
+      </summary>
+      <div className="space-y-2 pt-2">
+        {scene ? <>
+          <label className="block">Карта сцены<select className={inputClass} value={scene.mapId} disabled={busy} onChange={event => void saveCurrent(event.target.value)}>
+            {maps.map(map => <option key={map.id} value={map.id}>{map.name}</option>)}
+          </select></label>
+          <button className="w-full rounded bg-neutral-700 p-2 disabled:opacity-50" disabled={busy} onClick={() => void saveCurrent(scene.mapId)}>Сохранить бой</button>
+          <details className="border-t border-neutral-700 pt-2">
+            <summary className="cursor-pointer rounded p-1 focus-visible:outline-2 focus-visible:outline-blue-400">Добавить карту</summary>
+            <form className="space-y-2 pt-2" onSubmit={upload}>
+              <label className="block">Название новой карты<input className={inputClass} value={mapName} maxLength={150} onChange={event => setMapName(event.target.value)} required /></label>
+              <label className="block">Изображение<input className={inputClass} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setFile(event.target.files?.[0] ?? null)} required /></label>
+              <button className="w-full rounded bg-neutral-700 p-2 disabled:opacity-50" disabled={busy || !file}>Загрузить карту</button>
+            </form>
+          </details>
+        </> : !loading ? <p className="text-neutral-400">Сохранение пока недоступно.</p> : null}
+        {notice && <p role="status" className="text-green-300">{notice}</p>}
+        {error && <p role="alert" className="text-red-400">{error}</p>}
+      </div>
+    </details>
   </section>;
 }

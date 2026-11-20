@@ -96,7 +96,7 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
   }
   return <div className="relative h-screen min-h-[500px] overflow-hidden bg-neutral-950 text-neutral-100">
     <Sidebar side="left" open={leftOpen} onToggle={() => togglePanel("left")}>
-      <div className="mt-4 space-y-4"><MapManager onMapChange={setMapId} /><h2 className="font-semibold">Библиотека</h2>
+      <div className="mt-4 space-y-4"><h2 className="font-semibold">Библиотека</h2><MapManager onMapChange={setMapId} />
         <h3 className="font-semibold">Герой и фигуры</h3>
         <label className="block">Инициатива героя и фигур<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" value={initiativeInput} onChange={e => setInitiativeInput(e.target.value)} /></label>
         <label className="block">HP фигур<input className="mt-1 w-full rounded bg-neutral-800 p-2" value={hpInput} onChange={e => setHpInput(e.target.value)} /></label>
