@@ -1,0 +1,9 @@
+import { expect, it } from "vitest";
+import { applyDamage, rollHp } from "./hp";
+import { nextTurn, orderedTokens } from "./initiative";
+import { battleReducer, initialBattleState } from "./reducer";
+import type { Token } from "./types";
+const token = (id: string, initiative: number, createdAt = 1): Token => ({ id, initiative, createdAt, kind: "hero", label: id, x: 0, y: 0, hp: 10, maxHp: 10, color: "red" });
+it("HP parses dice and clamps damage", () => { expect(rollHp("2к6 + 3", () => 0)).toBe(5); expect(applyDamage(10, 15)).toBe(0); expect(() => rollHp("2d0")).toThrow(); });
+it("initiative has stable order and cycles", () => { const tokens = [token("b", 12, 2), token("a", 12, 1), token("c", 8)]; expect(orderedTokens(tokens).map(t => t.id)).toEqual(["a", "b", "c"]); expect(nextTurn(tokens, "c")).toBe("a"); });
+it("removes the selected token only", () => { const state = { ...initialBattleState, tokens: [token("a", 10), token("b", 5)], selectedTokenId: "a", turnTokenId: "a" }; const result = battleReducer(state, { type: "remove", id: "a" }); expect(result.tokens.map(t => t.id)).toEqual(["b"]); expect(result.selectedTokenId).toBeNull(); expect(result.turnTokenId).toBe("b"); });
