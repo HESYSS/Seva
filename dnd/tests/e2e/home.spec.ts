@@ -32,3 +32,28 @@ test("каркас карты открывается", async ({ page }) => {
   await page.screenshot({ path: "test-results/battle-map.png", fullPage: true });
   expect(errors).toEqual([]);
 });
+
+test("жетон двигается отдельно от камеры при pan", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "+ Герой" }).click();
+  const token = page.getByRole("button", { name: /Герой [a-f0-9]/ });
+  const before = await token.evaluate(element => ({ left: (element as HTMLElement).style.left, top: (element as HTMLElement).style.top }));
+  const box = await token.boundingBox();
+  if (!box) throw new Error("Жетон не отображается");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 40, { steps: 5 });
+  await page.mouse.up();
+  const after = await token.evaluate(element => ({ left: (element as HTMLElement).style.left, top: (element as HTMLElement).style.top }));
+  expect(after).not.toEqual(before);
+  const world = page.locator("[class*='world']");
+  const originalTransform = await world.evaluate(element => (element as HTMLElement).style.transform);
+  await page.keyboard.down("Space");
+  await page.mouse.move(500, 400);
+  await page.mouse.down();
+  await page.mouse.move(550, 430, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.up("Space");
+  expect(await world.evaluate(element => (element as HTMLElement).style.transform)).not.toBe(originalTransform);
+  expect(await token.evaluate(element => (element as HTMLElement).style.left)).toBe(after.left);
+});
