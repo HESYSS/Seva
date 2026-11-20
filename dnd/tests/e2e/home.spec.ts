@@ -11,6 +11,18 @@ test("каркас карты открывается", async ({ page }) => {
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await page.getByRole("button", { name: "+ Квадрат" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Масштаб", exact: true }).click();
+  await page.getByLabel("Поле боя").hover({ position: { x: 200, y: 200 } });
+  await page.mouse.wheel(0, -120);
+  await expect(page.getByText("110%", { exact: true })).toBeVisible();
+  await page.keyboard.down("Space");
+  await page.mouse.move(400, 400);
+  await page.mouse.down();
+  await page.mouse.move(440, 420);
+  await page.mouse.up();
+  await page.keyboard.up("Space");
+  await page.getByRole("button", { name: "Сбросить масштаб" }).click();
+  await expect(page.getByText("100%", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Квадрат [a-f0-9]/ }).click();
   await page.getByRole("button", { name: "Удалить токен" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);

@@ -1,4 +1,5 @@
-.viewport { position: relative; width: 100%; height: calc(100% - 2rem); min-height: 360px; overflow: hidden; border: 1px solid #525252; background: #262626 url('/maps/battle.jpg') center / cover no-repeat; }
+.viewport { position: relative; width: 100%; height: calc(100% - 2.5rem); min-height: 360px; overflow: hidden; border: 1px solid #525252; background: #262626; touch-action: none; }
+.world { position: absolute; inset: 0; transform-origin: 0 0; background: #262626 url('/maps/battle.jpg') center / cover no-repeat; }
 .grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, #ffffff18 1px, transparent 1px), linear-gradient(to bottom, #ffffff18 1px, transparent 1px); background-size: 30px 30px; }
 .token { position: absolute; display: block; width: 30px; height: 30px; cursor: grab; touch-action: none; border: 2px solid #fff; z-index: 2; }
 .token:active { cursor: grabbing; }

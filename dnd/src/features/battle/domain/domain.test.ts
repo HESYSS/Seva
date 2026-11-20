@@ -3,6 +3,7 @@ import { applyDamage, rollHp } from "./hp";
 import { nextTurn, orderedTokens } from "./initiative";
 import { battleReducer, initialBattleState } from "./reducer";
 import { createToken, tokenKinds } from "./tokenFactory";
+import { screenToWorld, zoomAt } from "./viewport";
 import type { Token } from "./types";
 const token = (id: string, initiative: number, createdAt = 1): Token => ({ id, initiative, createdAt, kind: "hero", label: id, x: 0, y: 0, hp: 10, maxHp: 10, color: "red" });
 it("HP parses dice and clamps damage", () => { expect(rollHp("2к6 + 3", () => 0)).toBe(5); expect(applyDamage(10, 15)).toBe(0); expect(() => rollHp("2d0")).toThrow(); });
@@ -14,4 +15,11 @@ it("uses one factory for every shape with unique ids", () => {
   expect(tokens.map(t => t.kind)).toEqual(["hero", "circle", "square", "rhombus"]);
   expect(tokens[0].hp).toBeNull();
   expect(tokens.slice(1).every(t => t.hp === 8)).toBe(true);
+});
+it("zooms toward the cursor and clamps scale", () => {
+  const original = { scale: 1, offsetX: 20, offsetY: 30 };
+  const before = screenToWorld(original, 100, 120);
+  const zoomed = zoomAt(original, 100, 120, 2);
+  expect(screenToWorld(zoomed, 100, 120)).toEqual(before);
+  expect(zoomAt(zoomed, 100, 120, 100).scale).toBe(4);
 });
