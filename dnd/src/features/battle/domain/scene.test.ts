@@ -16,8 +16,9 @@ it("keeps GM-only combatants, stats and journal out of a player projection", () 
     journal: [{ id: "event-1", at: "2026-01-01T00:00:00.000Z", round: 1, type: "note" as const, text: "Секрет" }] };
   const projected = sceneForPlayers(scene);
   expect(projected.tokens.map(token => token.id)).toEqual(["visible"]);
-  expect(projected.tokens[0].stats).toEqual({ armorClass: null, resistances: [] });
-  expect(projected.journal).toEqual([]);
+  expect(Object.keys(projected).sort()).toEqual(["id", "mapId", "name", "round", "tokens", "turnTokenId"].sort());
+  expect(Object.keys(projected.tokens[0]).sort()).toEqual(["color", "effects", "id", "kind", "label", "x", "y"].sort());
   expect(projected.turnTokenId).toBeNull();
-  expect(projected.selectedTokenId).toBeNull();
+  expect(JSON.stringify(projected)).not.toMatch(/hidden|Секрет|armorClass|resistances|sourceKey|journal|initiative|hp|createdAt|viewport|selectedTokenId|version/);
+  expect(sceneForPlayers({ ...scene, turnTokenId: "visible" }).turnTokenId).toBe("visible");
 });

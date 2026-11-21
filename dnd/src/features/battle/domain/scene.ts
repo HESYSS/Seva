@@ -20,12 +20,27 @@ export type BattleScene = {
   updatedAt: string;
 };
 
+export type PlayerToken = Pick<SceneToken, "id" | "kind" | "label" | "x" | "y" | "color" | "image" | "effects">;
+export type PlayerSceneView = {
+  id: string;
+  mapId: string;
+  name: string;
+  round: number;
+  tokens: PlayerToken[];
+  turnTokenId: string | null;
+};
+
 export function createScene(map: BattleMapRecord, id: string = crypto.randomUUID()): BattleScene {
   return { id, mapId: map.id, name: map.name, round: 1, version: 0, tokens: [], selectedTokenId: null,
     turnTokenId: null, viewport: { scale: 1, offsetX: 0, offsetY: 0 }, journal: [], updatedAt: new Date().toISOString() };
 }
 
-export function sceneForPlayers(scene: BattleScene): BattleScene {
-  return { ...scene, selectedTokenId: null, tokens: scene.tokens.filter(token => token.visibleToPlayers).map(token => ({ ...token, stats: { armorClass: null, resistances: [] } })),
-    journal: [], turnTokenId: scene.tokens.some(token => token.id === scene.turnTokenId && token.visibleToPlayers) ? scene.turnTokenId : null };
+export function sceneForPlayers(scene: BattleScene): PlayerSceneView {
+  const tokens = scene.tokens.filter(token => token.visibleToPlayers).map(token => ({
+    id: token.id, kind: token.kind, label: token.label, x: token.x, y: token.y, color: token.color,
+    ...(token.image ? { image: token.image } : {}),
+    effects: token.effects.map(effect => ({ id: effect.id, name: effect.name, remainingRounds: effect.remainingRounds })),
+  }));
+  return { id: scene.id, mapId: scene.mapId, name: scene.name, round: scene.round, tokens,
+    turnTokenId: tokens.some(token => token.id === scene.turnTokenId) ? scene.turnTokenId : null };
 }
