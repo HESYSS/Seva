@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useBattle } from "./BattleProvider";
 import { orderedTokens } from "../domain/initiative";
 import { createMonsterToken, createToken, tokenKinds } from "../domain/tokenFactory";
@@ -10,6 +10,7 @@ import styles from "./BattleMap.module.css";
 import { Sidebar } from "./Sidebar";
 import { MapManager } from "./MapManager";
 import { DEFAULT_MAP_ID } from "../domain/defaultIds";
+import { TokenActions } from "./TokenActions";
 
 const compactQuery = "(max-width: 700px)";
 function subscribeToLayout(onChange: () => void) {
@@ -36,8 +37,6 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
   const leftOpen = compact && rightOverride === true ? false : leftOverride ?? !compact;
   const rightOpen = rightOverride ?? !compact;
   const [hpInput, setHpInput] = useState("10"), [initiativeInput, setInitiativeInput] = useState("10"), [error, setError] = useState("");
-  const [damageInput, setDamageInput] = useState("1");
-  const [damageError, setDamageError] = useState("");
   const [mapId, setMapId] = useState(DEFAULT_MAP_ID);
   const [zoomDown, setZoomDown] = useState(false), [spaceDown, setSpaceDown] = useState(false);
   const drag = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
@@ -107,17 +106,23 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
     </Sidebar>
     <main className="absolute inset-0"><h1 className="sr-only">Карта боя D&amp;D</h1>
       <div className={styles.viewport} aria-label="Поле боя" style={{ cursor: spaceDown ? "grab" : zoomDown ? "zoom-in" : "default" }} onWheel={e => { if (!zoomDown) return; e.preventDefault(); const rect = e.currentTarget.getBoundingClientRect(); dispatch({ type: "viewport", value: zoomAt(state.viewport, e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.1 : 1 / 1.1) }); }} onPointerDown={e => { if (spaceDown && e.button === 0) { pan.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); } }} onPointerMove={e => { if (pan.current) { dispatch({ type: "viewport", value: { ...state.viewport, offsetX: state.viewport.offsetX + e.clientX - pan.current.x, offsetY: state.viewport.offsetY + e.clientY - pan.current.y } }); pan.current = { x: e.clientX, y: e.clientY }; return; } if (!drag.current) return; const rect = e.currentTarget.getBoundingClientRect(); const world = screenToWorld(state.viewport, e.clientX - rect.left, e.clientY - rect.top); dispatch({ type: "move", id: drag.current.id, x: world.x - drag.current.offsetX, y: world.y - drag.current.offsetY }); }} onPointerUp={() => { drag.current = null; pan.current = null; }}>
-      <div className={styles.world} style={{ transform: `translate(${state.viewport.offsetX}px, ${state.viewport.offsetY}px) scale(${state.viewport.scale})`, backgroundImage: mapId === DEFAULT_MAP_ID ? `url(/api/maps/${mapId}/image), url(/maps/battle.jpg)` : `url(/api/maps/${mapId}/image)` }}><div className={styles.grid} />{state.tokens.map(token => <button key={token.id} className={`${styles.token} ${styles[token.kind]}`} style={{ left: token.x, top: token.y, backgroundColor: token.color, backgroundImage: token.image ? `url(${token.image})` : undefined, backgroundSize: "cover" }} aria-label={`${token.label} ${token.id.slice(0, 6)}`} aria-pressed={selected?.id === token.id} onPointerDown={e => { if (spaceDown) return; const rect = e.currentTarget.parentElement!.parentElement!.getBoundingClientRect(); const world = screenToWorld(state.viewport, e.clientX - rect.left, e.clientY - rect.top); drag.current = { id: token.id, offsetX: world.x - token.x, offsetY: world.y - token.y }; e.currentTarget.setPointerCapture(e.pointerId); selectToken(token.id); }} onPointerUp={() => { drag.current = null; }} onClick={() => selectToken(token.id)}>{token.hp !== null && <span className={styles.hp} style={{ width: `${100 * token.hp / Math.max(1, token.maxHp ?? 1)}%` }} />}</button>)}</div></div>
+      <div className={styles.world} style={{ transform: `translate(${state.viewport.offsetX}px, ${state.viewport.offsetY}px) scale(${state.viewport.scale})`, backgroundImage: mapId === DEFAULT_MAP_ID ? `url(/api/maps/${mapId}/image), url(/maps/battle.jpg)` : `url(/api/maps/${mapId}/image)` }}>
+        <div className={styles.grid} />
+        {state.tokens.map(token => <button key={token.id} className={`${styles.token} ${styles[token.kind]} ${token.hp === 0 ? styles.defeated : ""}`}
+          style={{ left: token.x, top: token.y, backgroundColor: token.color, backgroundImage: token.image ? `url(${token.image})` : undefined, backgroundSize: "cover",
+            "--token-color": token.color, "--health-progress": `${100 * (token.hp ?? token.maxHp ?? 1) / Math.max(1, token.maxHp ?? 1)}%` } as CSSProperties}
+          aria-label={`${token.label} ${token.id.slice(0, 6)}${token.hp === null ? "" : `, HP ${token.hp} из ${token.maxHp}`}`}
+          aria-pressed={selected?.id === token.id}
+          onPointerDown={e => { if (spaceDown) return; const rect = e.currentTarget.parentElement!.parentElement!.getBoundingClientRect(); const world = screenToWorld(state.viewport, e.clientX - rect.left, e.clientY - rect.top); drag.current = { id: token.id, offsetX: world.x - token.x, offsetY: world.y - token.y }; e.currentTarget.setPointerCapture(e.pointerId); selectToken(token.id); }}
+          onPointerUp={() => { drag.current = null; }} onClick={() => selectToken(token.id)} />)}
+      </div></div>
+      {selected && <TokenActions key={selected.id} token={selected} viewport={state.viewport} onApply={(mode, amount) => dispatch({ type: mode, id: selected.id, amount })} />}
       {ordered.length > 0 && <div className={styles.initiativeDock} style={{ left: leftOpen ? 308 : 64, right: rightOpen ? 308 : 64 }}><div ref={initiativeRail} className={styles.initiativeRail} aria-label="Очередь ходов"><ol className={styles.initiativeList}>{ordered.map(token => <li key={token.id}><button className={styles.initiativePortrait} data-active={state.turnTokenId === token.id} aria-pressed={selected?.id === token.id} aria-label={`${labels.get(token.id)}, инициатива ${token.initiative}, жетон ${token.id.slice(0, 6)}`} title={`${labels.get(token.id)} · ${token.initiative}`} style={{ backgroundColor: token.color, backgroundImage: token.image ? `url(${token.image})` : undefined }} onClick={() => selectToken(token.id)} /></li>)}</ol></div></div>}
     </main>
     <Sidebar side="right" open={rightOpen} onToggle={() => togglePanel("right")} footer={<><p className="mb-3 text-xs leading-5 text-neutral-400">Z + колесо — масштаб к курсору<br />Пробел + перетаскивание — двигать карту<br />0 — сбросить вид</p><button className="w-full rounded bg-blue-700 p-3 font-semibold disabled:opacity-50" disabled={!ordered.length} onClick={() => dispatch({ type: "next-turn" })}>Закончить ход</button></>}>
       <div className="mt-4 space-y-3"><h2 className="font-semibold">Панель боя</h2>
         {selected && <div className="space-y-2 border-t border-neutral-700 pt-3"><p>Выбран: {selected.label}</p>
-          {selected.hp !== null && <form className="space-y-2" onSubmit={event => { event.preventDefault(); const amount = Number(damageInput); if (!damageInput.trim() || !Number.isInteger(amount) || amount <= 0) { setDamageError("Введите положительное целое число урона"); return; } dispatch({ type: "damage", id: selected.id, amount }); setDamageError(""); }}>
-            <p>HP {selected.hp}/{selected.maxHp}</p><label className="block">Урон<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" min="1" step="1" value={damageInput} onChange={event => setDamageInput(event.target.value)} /></label>
-            <button className="rounded bg-amber-700 p-2" type="submit">Нанести урон</button>
-          </form>}
-          {damageError && <p role="alert" className="text-red-400">{damageError}</p>}
+          {selected.hp !== null && <p>HP {selected.hp}/{selected.maxHp}</p>}
           <button className="rounded bg-red-800 p-2" onClick={() => dispatch({ type: "remove", id: selected.id })}>Удалить токен</button></div>}
         {!selected && <p className="text-sm text-neutral-400">Выберите жетон на карте или в очереди ходов.</p>}</div>
     </Sidebar>

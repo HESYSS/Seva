@@ -77,6 +77,7 @@ test("нулевой HP оставляет жетон на карте и иск�
   await page.getByRole("button", { name: "+ Квадрат" }).click();
   await page.getByRole("button", { name: "+ Ромб" }).click();
   await page.getByRole("button", { name: /Квадрат [a-f0-9]/ }).click();
+  await page.getByRole("button", { name: "Нанести урон" }).click();
   await page.getByRole("spinbutton", { name: "Урон" }).focus();
   await page.keyboard.down("z");
   await page.getByLabel("Поле боя").hover({ position: { x: 500, y: 200 } });
@@ -84,11 +85,15 @@ test("нулевой HP оставляет жетон на карте и иск�
   await expect(page.locator("[class*='world']")).toHaveAttribute("style", /scale\(1\)/);
   await page.keyboard.up("z");
   await page.getByRole("spinbutton", { name: "Урон" }).fill("10");
-  await page.getByRole("button", { name: "Нанести урон" }).click();
+  await page.getByRole("button", { name: "Применить" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /Квадрат [a-f0-9]/ })).toBeVisible();
   await expect(page.getByText("HP 0/10")).toBeVisible();
   await expect(page.getByRole("button", { name: /Ромб [a-f0-9]/ })).toBeVisible();
+  await page.getByRole("button", { name: "Вылечить" }).click();
+  await page.getByRole("spinbutton", { name: "Лечение" }).fill("4");
+  await page.getByRole("button", { name: "Применить" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
 });
 
 test("длинная очередь прокручивается к текущему жетону", async ({ page }) => {

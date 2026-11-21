@@ -2,13 +2,22 @@
 .world { position: absolute; inset: 0; transform-origin: 0 0; background: #262626 url('/maps/battle.jpg') center / cover no-repeat; }
 .grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, #ffffff18 1px, transparent 1px), linear-gradient(to bottom, #ffffff18 1px, transparent 1px); background-size: 30px 30px; }
 .token { position: absolute; display: block; width: 30px; height: 30px; cursor: grab; touch-action: none; border: 2px solid #fff; z-index: 2; }
+.token::before { content: ''; position: absolute; inset: -7px; border-radius: inherit; pointer-events: none; background: conic-gradient(var(--token-color) var(--health-progress), #121212e0 0); -webkit-mask: radial-gradient(transparent 57%, #000 61%); mask: radial-gradient(transparent 57%, #000 61%); }
+.defeated { filter: grayscale(.9) brightness(.6); }
+.tokenActions { position: absolute; z-index: 15; width: max-content; padding: 4px; border-radius: 10px; border: 1px solid #ffffff55; background: #171717e8; box-shadow: 0 6px 20px #0008; pointer-events: auto; }
+.tokenActions form { width: 148px; }
+.tokenActions button { display: inline-flex; min-width: 36px; min-height: 36px; align-items: center; justify-content: center; border-radius: 6px; }
+.tokenActions button:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
+.tokenActions button:disabled { opacity: .4; cursor: not-allowed; }
+.tokenActions svg { width: 20px; height: 20px; }
+.actionDamage { background: #92400e; }
+.actionHeal { background: #166534; }
 .token:active { cursor: grabbing; }
 .token:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
 .token[aria-pressed="true"] { border-color: #fbbf24; }
 .hero, .circle, .monster { border-radius: 50%; }
 .square { border-radius: 2px; }
 .rhombus { transform: rotate(45deg) scale(.75); }
-.hp { position: absolute; left: 0; bottom: -7px; height: 4px; background: #22c55e; }
 .initiativeRail { width: max-content; max-width: 100%; overflow-x: auto; overflow-y: hidden; pointer-events: auto; scrollbar-width: thin; border: 1px solid #ffffff44; border-radius: 999px; background: #0008; backdrop-filter: brightness(.75); padding: 5px; }
 .initiativeList { display: flex; width: max-content; min-width: 100%; align-items: center; justify-content: center; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .initiativePortrait { width: 42px; height: 42px; flex: none; border: 2px solid #a3a3a3; border-radius: 50%; background-size: cover; background-position: center; cursor: pointer; }
