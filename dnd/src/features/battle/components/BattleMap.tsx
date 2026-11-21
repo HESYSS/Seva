@@ -11,6 +11,7 @@ import { Sidebar } from "./Sidebar";
 import { MapManager } from "./MapManager";
 import { DEFAULT_MAP_ID } from "../domain/defaultIds";
 import { TokenActions } from "./TokenActions";
+import { TokenInspector } from "./TokenInspector";
 
 const compactQuery = "(max-width: 700px)";
 function subscribeToLayout(onChange: () => void) {
@@ -121,9 +122,7 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
     </main>
     <Sidebar side="right" open={rightOpen} onToggle={() => togglePanel("right")} footer={<><p className="mb-3 text-xs leading-5 text-neutral-400">Z + колесо — масштаб к курсору<br />Пробел + перетаскивание — двигать карту<br />0 — сбросить вид</p><button className="w-full rounded bg-blue-700 p-3 font-semibold disabled:opacity-50" disabled={!ordered.length} onClick={() => dispatch({ type: "next-turn" })}>Закончить ход</button></>}>
       <div className="mt-4 space-y-3"><h2 className="font-semibold">Панель боя</h2>
-        {selected && <div className="space-y-2 border-t border-neutral-700 pt-3"><p>Выбран: {selected.label}</p>
-          {selected.hp !== null && <p>HP {selected.hp}/{selected.maxHp}</p>}
-          <button className="rounded bg-red-800 p-2" onClick={() => dispatch({ type: "remove", id: selected.id })}>Удалить токен</button></div>}
+        {selected && <TokenInspector key={selected.id} token={selected} dispatch={dispatch} />}
         {!selected && <p className="text-sm text-neutral-400">Выберите жетон на карте или в очереди ходов.</p>}</div>
     </Sidebar>
   </div>;

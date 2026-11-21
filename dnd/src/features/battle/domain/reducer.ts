@@ -21,6 +21,16 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
       if (!target || target.hp === null || target.maxHp === null) return state;
       return { ...state, tokens: state.tokens.map(token => token.id === action.id ? { ...token, hp: applyHealing(target.hp!, target.maxHp!, action.amount) } : token) };
     }
+    case "set-hp": {
+      if (!Number.isInteger(action.hp) || !Number.isInteger(action.maxHp) || action.hp < 0 || action.maxHp < 0) return state;
+      const target = state.tokens.find(token => token.id === action.id);
+      if (!target) return state;
+      const tokens = state.tokens.map(token => token.id === action.id ? { ...token, hp: Math.min(action.hp, action.maxHp), maxHp: action.maxHp } : token);
+      if (state.turnTokenId !== action.id || target.hp === 0 || tokens.find(token => token.id === action.id)?.hp !== 0) return { ...state, tokens };
+      const next = advanceAfterRemoval(state.tokens, tokens, action.id);
+      return { ...state, tokens, turnTokenId: next.id, round: state.round + Number(next.wrapped) };
+    }
+    case "set-initiative": return Number.isFinite(action.value) ? { ...state, tokens: state.tokens.map(token => token.id === action.id ? { ...token, initiative: action.value } : token) } : state;
     case "remove": {
       if (!state.tokens.some(token => token.id === action.id)) return state;
       const tokens = state.tokens.filter(token => token.id !== action.id);

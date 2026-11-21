@@ -30,6 +30,15 @@ it("advances rounds only after the last active turn", () => {
   expect(battleReducer(second, { type: "next-turn" })).toMatchObject({ turnTokenId: "a", round: 2 });
   expect(advanceTurn([token("a", 10)], "a")).toEqual({ id: "a", wrapped: true });
 });
+it("allows manual HP and initiative correction without deleting a token", () => {
+  const state = { ...initialBattleState, tokens: [token("a", 10), token("b", 5)], turnTokenId: "a" };
+  const defeated = battleReducer(state, { type: "set-hp", id: "a", hp: 0, maxHp: 12 });
+  expect(defeated.tokens[0]).toMatchObject({ hp: 0, maxHp: 12 });
+  expect(defeated.turnTokenId).toBe("b");
+  const changed = battleReducer(defeated, { type: "set-initiative", id: "a", value: 20 });
+  expect(changed.tokens[0].initiative).toBe(20);
+  expect(battleReducer(changed, { type: "set-hp", id: "a", hp: -1, maxHp: 12 })).toBe(changed);
+});
 it("uses one factory for every shape with unique ids", () => {
   const tokens = tokenKinds.map((item, index) => createToken({ kind: item.kind, hpInput: "8", initiativeInput: "12", index }));
   expect(new Set(tokens.map(t => t.id)).size).toBe(4);
@@ -54,9 +63,11 @@ it("rolls monster HP formula and d20 initiative once at creation", () => {
   expect(rollInitiative(2, () => 0.999)).toBe(22);
 });
 it("uses an initiative ability override and numeric bonus from monster data", () => {
-  const monster = parseMonster("test", { system: { attributes: { hp: { max: 8, formula: "2d8" }, init: { ability: "wis", bonus: "2" } }, abilities: { dex: { value: 8 }, wis: { value: 16 } } } });
+  const monster = parseMonster("test", { system: { attributes: { hp: { max: 8, formula: "2d8" }, ac: { flat: 13 }, init: { ability: "wis", bonus: "2" } }, abilities: { dex: { value: 8 }, wis: { value: 16 } }, traits: { dr: { value: ["poison"] } } } });
   expect(monster?.initiativeModifier).toBe(5);
   expect(monster?.hpFormula).toBe("2d8");
+  expect(monster?.armorClass).toBe(13);
+  expect(monster?.resistances).toEqual(["poison"]);
 });
 it("reads formulas and initiative modifiers from the actual monster files", async () => {
   const monsters = await getMonsters();

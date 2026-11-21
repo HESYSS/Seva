@@ -10,10 +10,11 @@ export const tokenKinds: { kind: TokenKind; label: string }[] = [
 ];
 const colors = ["#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7"];
 export type TokenInput = { kind: TokenKind; hpInput: string; initiativeInput: string; index: number; label?: string; image?: string; random?: () => number };
-export type MonsterTokenInput = { name: string; hp: number; hpFormula?: string; initiativeModifier: number; image?: string };
+export type MonsterTokenInput = { key?: string; name: string; hp: number; hpFormula?: string; initiativeModifier: number; armorClass?: number | null; resistances?: string[]; image?: string };
 
 export function createMonsterToken(monster: MonsterTokenInput, index: number, random: () => number = Math.random): Token {
-  return createToken({ kind: "monster", hpInput: monster.hpFormula ?? String(monster.hp), initiativeInput: String(rollInitiative(monster.initiativeModifier, random)), index, label: monster.name, image: monster.image, random });
+  return { ...createToken({ kind: "monster", hpInput: monster.hpFormula ?? String(monster.hp), initiativeInput: String(rollInitiative(monster.initiativeModifier, random)), index, label: monster.name, image: monster.image, random }),
+    stats: { armorClass: monster.armorClass ?? null, resistances: monster.resistances ?? [], sourceKey: monster.key } };
 }
 
 export function createToken(input: TokenInput): Token {

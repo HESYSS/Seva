@@ -156,3 +156,18 @@ test("монстр бросает HP и инициативу из JSON неза�
   expect(goblinValue).toBeGreaterThanOrEqual(2);
   expect(goblinValue).toBeLessThanOrEqual(12);
 });
+
+test("панель показывает защиту и позволяет вручную поправить HP и инициативу", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /\+ Охотничий дрейк/ }).click();
+  await page.getByLabel("Очередь ходов").getByRole("button").click();
+  await expect(page.getByText("Защита: 13")).toBeVisible();
+  await expect(page.getByText("Сопротивления: яд")).toBeVisible();
+  await page.getByText("Изменить характеристики").click();
+  await page.getByRole("spinbutton", { name: "Текущий HP" }).fill("5");
+  await page.getByRole("spinbutton", { name: "Максимальный HP" }).fill("12");
+  await page.getByRole("spinbutton", { name: "Инициатива", exact: true }).fill("25");
+  await page.getByRole("button", { name: "Сохранить характеристики" }).click();
+  await expect(page.getByText("HP 5/12")).toBeVisible();
+  await expect(page.getByText("Инициатива 25")).toBeVisible();
+});
