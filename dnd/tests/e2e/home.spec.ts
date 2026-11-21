@@ -206,3 +206,35 @@ test("журнал открывается поверх карты и показ�
   await expect(dialog).toHaveCount(0);
   await expect(page.getByLabel("Поле боя")).toBeVisible();
 });
+
+test("конец раунда сохраняет бой и журнал для следующей загрузки", async ({ page }) => {
+  const mapId = "11111111-1111-4111-8111-111111111111";
+  const sceneId = "22222222-2222-4222-8222-222222222222";
+  let saves = 0;
+  let scene = { id: sceneId, mapId, name: "Гринест", round: 1, version: 0, tokens: [],
+    selectedTokenId: null, turnTokenId: null, viewport: { scale: 1, offsetX: 0, offsetY: 0 },
+    journal: [], updatedAt: "2026-01-01T00:00:00.000Z" } as Record<string, unknown>;
+  await page.route(`**/api/scenes/${sceneId}`, async route => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      scene = { ...body, version: Number(scene.version) + 1, updatedAt: new Date().toISOString() };
+      saves++;
+    }
+    await route.fulfill({ json: scene });
+  });
+  await page.route("**/api/maps", route => route.fulfill({ json: [{ id: mapId, name: "Гринест", width: 1920, height: 1080,
+    createdAt: "2026-01-01T00:00:00.000Z" }] }));
+  await page.goto("/");
+  await expect(page.getByRole("status", { name: "Сохранено" })).toBeVisible();
+  await page.getByRole("button", { name: "+ Герой" }).click();
+  await page.getByRole("button", { name: "Закончить ход" }).click();
+  await page.getByRole("button", { name: "Закончить ход" }).click();
+  await expect.poll(() => scene.round).toBe(2);
+  await expect.poll(() => saves).toBe(1);
+  await page.reload();
+  await expect(page.getByText("Раунд 2")).toBeVisible();
+  await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Журнал" }).click();
+  await expect(page.getByRole("dialog", { name: "Журнал боя" })).toContainText("Добавлен: Герой");
+  await expect(page.getByRole("dialog", { name: "Журнал боя" })).toContainText("Раунд 2: ход Герой");
+});
