@@ -4,6 +4,7 @@
 .token { position: absolute; display: block; width: 30px; height: 30px; cursor: grab; touch-action: none; border: 2px solid #fff; z-index: 2; }
 .token::before { content: ''; position: absolute; inset: -7px; border-radius: inherit; pointer-events: none; background: conic-gradient(var(--token-color) var(--health-progress), #121212e0 0); -webkit-mask: radial-gradient(transparent 57%, #000 61%); mask: radial-gradient(transparent 57%, #000 61%); }
 .defeated { filter: grayscale(.9) brightness(.6); }
+.currentTurn::after { content: ''; position: absolute; inset: -11px; border: 2px solid #60a5fa; border-radius: inherit; box-shadow: 0 0 0 2px #172554, 0 0 12px #3b82f6; pointer-events: none; }
 .statusBadges { position: absolute; left: calc(100% + 3px); top: -6px; z-index: 3; display: flex; gap: 2px; pointer-events: none; }
 .statusBadges > span { display: grid; min-width: 16px; height: 16px; padding: 0 2px; place-items: center; border: 1px solid #fbbf24; border-radius: 50%; background: #292524; color: #fef3c7; font-size: 10px; line-height: 1; }
 .tokenActions { position: absolute; z-index: 15; width: max-content; padding: 4px; border-radius: 10px; border: 1px solid #ffffff55; background: #171717e8; box-shadow: 0 6px 20px #0008; pointer-events: auto; }

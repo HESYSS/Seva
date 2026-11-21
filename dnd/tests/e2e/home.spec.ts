@@ -31,6 +31,8 @@ test("каркас карты открывается", async ({ page }) => {
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await page.getByRole("button", { name: "Закончить ход" }).click();
   await expect(page.getByRole("button", { name: /Герой, инициатива/ })).toHaveAttribute("data-active", "true");
+  await expect(page.getByLabel("Поле боя").getByRole("button", { name: /Герой.*текущий ход/ })).toHaveClass(/currentTurn/);
+  await expect(page.getByText("Раунд 1")).toBeVisible();
   await page.getByRole("button", { name: /\+ Гоблин/ }).click();
   await expect(page.getByRole("listitem")).toHaveCount(2);
   await expect(page.getByRole("button", { name: /\+ Гоблин/ }).locator('[aria-hidden="true"]')).toHaveCSS("background-image", /goblin\.webp/);

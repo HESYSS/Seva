@@ -29,6 +29,9 @@ it("advances rounds only after the last active turn", () => {
   expect(second).toMatchObject({ turnTokenId: "b", round: 1 });
   expect(battleReducer(second, { type: "next-turn" })).toMatchObject({ turnTokenId: "a", round: 2 });
   expect(advanceTurn([token("a", 10)], "a")).toEqual({ id: "a", wrapped: true });
+  const defeatedLast = battleReducer(second, { type: "damage", id: "b", amount: 10 });
+  expect(defeatedLast).toMatchObject({ turnTokenId: "a", round: 2 });
+  expect(battleReducer({ ...defeatedLast, tokens: [{ ...defeatedLast.tokens[0], hp: 0 }] }, { type: "next-turn" }).turnTokenId).toBeNull();
 });
 it("allows manual HP and initiative correction without deleting a token", () => {
   const state = { ...initialBattleState, tokens: [token("a", 10), token("b", 5)], turnTokenId: "a" };
