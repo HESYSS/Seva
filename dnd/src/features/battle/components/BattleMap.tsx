@@ -99,7 +99,7 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
       <div className="mt-4 space-y-4"><h2 className="font-semibold">Библиотека</h2><MapManager onMapChange={setMapId} />
         <h3 className="font-semibold">Герой и фигуры</h3>
         <label className="block">Инициатива героя и фигур<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" value={initiativeInput} onChange={e => setInitiativeInput(e.target.value)} /></label>
-        <label className="block">HP фигур<input className="mt-1 w-full rounded bg-neutral-800 p-2" value={hpInput} onChange={e => setHpInput(e.target.value)} /></label>
+        <label className="block">HP героя и фигур<input className="mt-1 w-full rounded bg-neutral-800 p-2" value={hpInput} onChange={e => setHpInput(e.target.value)} /></label>
         <div className="grid grid-cols-2 gap-2">{tokenKinds.map(k => <button key={k.kind} className="rounded bg-neutral-700 p-2 hover:bg-neutral-600" onClick={() => add(k.kind)}>+ {k.label}</button>)}</div>
         <h3 className="font-semibold">Монстры</h3><p className="text-xs text-neutral-400">HP и инициатива рассчитываются при добавлении.</p><div className="space-y-2">{monsters.map(monster => <button key={monster.key} className="flex w-full items-center gap-2 rounded bg-neutral-700 p-2 text-left hover:bg-neutral-600" onClick={() => addMonster(monster)}><span aria-hidden="true" className={styles.monsterIcon} style={{ backgroundImage: `${monster.image ? `url("${monster.image}"), ` : ""}url("/monster-fallback.svg")` }} /><span>+ {monster.name}</span></button>)}</div>
         {error && <p role="alert" className="text-red-400">{error}</p>}

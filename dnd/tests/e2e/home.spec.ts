@@ -72,7 +72,7 @@ test("жетон двигается отдельно от камеры при pa
   expect(await token.evaluate(element => (element as HTMLElement).style.left)).toBe(after.left);
 });
 
-test("смертельный урон удаляет выбранного врага, сохраняя другого", async ({ page }) => {
+test("нулевой HP оставляет жетон на карте и исключает из инициативы", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "+ Квадрат" }).click();
   await page.getByRole("button", { name: "+ Ромб" }).click();
@@ -86,6 +86,8 @@ test("смертельный урон удаляет выбранного вра
   await page.getByRole("spinbutton", { name: "Урон" }).fill("10");
   await page.getByRole("button", { name: "Нанести урон" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Квадрат [a-f0-9]/ })).toBeVisible();
+  await expect(page.getByText("HP 0/10")).toBeVisible();
   await expect(page.getByRole("button", { name: /Ромб [a-f0-9]/ })).toBeVisible();
 });
 
@@ -131,7 +133,7 @@ test("узкий экран сохраняет карту и открывает 
 test("монстр бросает HP и инициативу из JSON независимо от полей фигур", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("spinbutton", { name: "Инициатива героя и фигур" }).fill("99");
-  await page.getByRole("textbox", { name: "HP фигур" }).fill("100");
+  await page.getByRole("textbox", { name: "HP героя и фигур" }).fill("100");
   await page.getByRole("button", { name: /\+ Кобольд/ }).click();
   const portrait = page.getByLabel("Очередь ходов").getByRole("button");
   const title = await portrait.getAttribute("title");

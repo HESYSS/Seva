@@ -17,7 +17,7 @@ export function createMonsterToken(monster: MonsterTokenInput, index: number, ra
 }
 
 export function createToken(input: TokenInput): Token {
-  const hp = input.kind === "hero" ? null : rollHp(input.hpInput, input.random);
+  const hp = rollHp(input.hpInput, input.random);
   const initiative = Number(input.initiativeInput);
   if (!input.initiativeInput.trim() || !Number.isFinite(initiative)) throw new Error("Неверная инициатива");
   return {

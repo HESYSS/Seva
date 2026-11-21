@@ -10,6 +10,10 @@ export function rollHp(input: string, random: () => number = Math.random): numbe
   return Math.max(0, total);
 }
 export function applyDamage(hp: number, amount: number): number {
-  if (!Number.isFinite(amount) || amount < 0) throw new Error("Неверный урон");
+  if (!Number.isInteger(amount) || amount < 0) throw new Error("Неверный урон");
   return Math.max(0, hp - amount);
+}
+export function applyHealing(hp: number, maxHp: number, amount: number): number {
+  if (!Number.isInteger(amount) || amount < 0) throw new Error("Неверное лечение");
+  return Math.min(maxHp, hp + amount);
 }

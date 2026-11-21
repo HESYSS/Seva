@@ -38,7 +38,7 @@ export function MapManager({ onMapChange }: { onMapChange: (id: string) => void 
         if (stateRef.current.tokens.length) { setError("Сцена не загружена: на карте уже есть несохранённые токены."); return; }
         setScene(loaded); setMaps(available);
         dispatch({ type: "hydrate", state: { tokens: loaded.tokens, selectedTokenId: loaded.selectedTokenId,
-          turnTokenId: loaded.turnTokenId, viewport: loaded.viewport } });
+          turnTokenId: loaded.turnTokenId, round: loaded.round, viewport: loaded.viewport } });
         onMapChange(loaded.mapId);
       } catch { if (!cancelled) setError("Карты недоступны. Проверьте PostgreSQL и перезапустите сайт."); }
       finally { if (!cancelled) setLoading(false); }
@@ -59,7 +59,7 @@ export function MapManager({ onMapChange }: { onMapChange: (id: string) => void 
       const saved = await responseData<BattleScene>(await fetch(`/api/scenes/${scene.id}`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...scene, mapId: nextMapId, name: nextMapId === scene.mapId ? scene.name : maps.find(map => map.id === nextMapId)?.name ?? scene.name,
-          tokens, selectedTokenId: state.selectedTokenId,
+          tokens, round: state.round, selectedTokenId: state.selectedTokenId,
           turnTokenId: state.turnTokenId, viewport: state.viewport }),
       }));
       setScene(saved); onMapChange(saved.mapId); setNotice("Сцена сохранена.");

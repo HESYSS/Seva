@@ -1,28 +1,40 @@
 import { expect, it } from "vitest";
-import { applyDamage, rollHp } from "./hp";
-import { nextTurn, orderedTokens, rollInitiative } from "./initiative";
+import { applyDamage, applyHealing, rollHp } from "./hp";
+import { advanceTurn, nextTurn, orderedTokens, rollInitiative } from "./initiative";
 import { battleReducer, initialBattleState } from "./reducer";
 import { createMonsterToken, createToken, tokenKinds } from "./tokenFactory";
 import { getMonsters, parseMonster } from "../repository/monsters";
 import { screenToWorld, zoomAt } from "./viewport";
 import type { Token } from "./types";
 const token = (id: string, initiative: number, createdAt = 1): Token => ({ id, initiative, createdAt, kind: "hero", label: id, x: 0, y: 0, hp: 10, maxHp: 10, color: "red" });
-it("HP parses dice and clamps damage", () => { expect(rollHp("2к6 + 3", () => 0)).toBe(5); expect(applyDamage(10, 15)).toBe(0); expect(() => rollHp("2d0")).toThrow(); });
+it("HP parses dice and clamps damage and healing", () => { expect(rollHp("2к6 + 3", () => 0)).toBe(5); expect(applyDamage(10, 15)).toBe(0); expect(applyHealing(2, 10, 20)).toBe(10); expect(() => rollHp("2d0")).toThrow(); });
 it("initiative has stable order and cycles", () => { const tokens = [token("b", 12, 2), token("a", 12, 1), token("c", 8)]; expect(orderedTokens(tokens).map(t => t.id)).toEqual(["a", "b", "c"]); expect(nextTurn(tokens, "c")).toBe("a"); });
 it("removes the selected token only", () => { const state = { ...initialBattleState, tokens: [token("a", 10), token("b", 5)], selectedTokenId: "a", turnTokenId: "a" }; const result = battleReducer(state, { type: "remove", id: "a" }); expect(result.tokens.map(t => t.id)).toEqual(["b"]); expect(result.selectedTokenId).toBeNull(); expect(result.turnTokenId).toBe("b"); });
-it("fatal damage removes only its target", () => {
+it("keeps a defeated target on the map and skips its turn", () => {
   const state = { ...initialBattleState, tokens: [token("a", 10), token("b", 5)], selectedTokenId: "a", turnTokenId: "a" };
   const result = battleReducer(state, { type: "damage", id: "a", amount: 10 });
-  expect(result.tokens.map(t => t.id)).toEqual(["b"]);
-  expect(result.selectedTokenId).toBeNull();
+  expect(result.tokens.map(t => [t.id, t.hp])).toEqual([["a", 0], ["b", 10]]);
+  expect(result.selectedTokenId).toBe("a");
   expect(result.turnTokenId).toBe("b");
+  expect(orderedTokens(result.tokens).map(t => t.id)).toEqual(["b"]);
+  const healed = battleReducer(result, { type: "heal", id: "a", amount: 4 });
+  expect(healed.tokens[0].hp).toBe(4);
+  expect(orderedTokens(healed.tokens).map(t => t.id)).toEqual(["a", "b"]);
+});
+it("advances rounds only after the last active turn", () => {
+  const state = { ...initialBattleState, tokens: [token("a", 10), token("b", 5)] };
+  const first = battleReducer(state, { type: "next-turn" });
+  expect(first).toMatchObject({ turnTokenId: "a", round: 1 });
+  const second = battleReducer(first, { type: "next-turn" });
+  expect(second).toMatchObject({ turnTokenId: "b", round: 1 });
+  expect(battleReducer(second, { type: "next-turn" })).toMatchObject({ turnTokenId: "a", round: 2 });
+  expect(advanceTurn([token("a", 10)], "a")).toEqual({ id: "a", wrapped: true });
 });
 it("uses one factory for every shape with unique ids", () => {
   const tokens = tokenKinds.map((item, index) => createToken({ kind: item.kind, hpInput: "8", initiativeInput: "12", index }));
   expect(new Set(tokens.map(t => t.id)).size).toBe(4);
   expect(tokens.map(t => t.kind)).toEqual(["hero", "circle", "square", "rhombus"]);
-  expect(tokens[0].hp).toBeNull();
-  expect(tokens.slice(1).every(t => t.hp === 8)).toBe(true);
+  expect(tokens.every(t => t.hp === 8 && t.maxHp === 8)).toBe(true);
 });
 it("zooms toward the cursor and clamps scale", () => {
   const original = { scale: 1, offsetX: 20, offsetY: 30 };
