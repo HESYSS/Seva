@@ -53,6 +53,18 @@ it("keeps status durations under manual control", () => {
   expect(edited.tokens[0].effects?.[0].remainingRounds).toBe(1);
   expect(battleReducer(edited, { type: "remove-effect", id: "a", effectId: effect.id }).tokens[0].effects).toEqual([]);
 });
+it("records one deterministic journal event per combat action", () => {
+  const state = { ...initialBattleState, tokens: [token("a", 10)], turnTokenId: "a" };
+  const damage = { type: "damage" as const, id: "a", amount: 3, event: { id: "event-1", at: "2026-01-01T00:00:00.000Z" } };
+  const first = battleReducer(state, damage);
+  expect(first.journal).toMatchObject([{ id: "event-1", round: 1, type: "damage", tokenId: "a" }]);
+  expect(battleReducer(state, damage)).toEqual(first);
+  const next = battleReducer(first, { type: "next-turn", event: { id: "event-2", at: "2026-01-01T00:00:01.000Z" } });
+  expect(next).toMatchObject({ round: 2, journal: [{ id: "event-1" }, { id: "event-2", round: 2, type: "round" }] });
+  const defeated = battleReducer(state, { type: "damage", id: "a", amount: 10,
+    event: { id: "event-3", at: "2026-01-01T00:00:02.000Z" } });
+  expect(defeated.journal[0].round).toBe(1);
+});
 it("uses one factory for every shape with unique ids", () => {
   const tokens = tokenKinds.map((item, index) => createToken({ kind: item.kind, hpInput: "8", initiativeInput: "12", index }));
   expect(new Set(tokens.map(t => t.id)).size).toBe(4);

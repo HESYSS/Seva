@@ -15,6 +15,8 @@
 .tokenActions svg { width: 20px; height: 20px; }
 .actionDamage { background: #92400e; }
 .actionHeal { background: #166534; }
+.journalBackdrop { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: #000a; }
+.journalPanel { width: min(520px, 100%); max-height: min(720px, 85vh); overflow-y: auto; border: 1px solid #737373; border-radius: 14px; background: #171717; padding: 16px; color: #fafafa; box-shadow: 0 16px 48px #000b; }
 .token:active { cursor: grabbing; }
 .token:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
 .token[aria-pressed="true"] { border-color: #fbbf24; }

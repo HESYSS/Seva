@@ -193,3 +193,16 @@ test("статус отображает ручной счётчик на ток�
   await page.getByRole("button", { name: "Убрать Ослеплён" }).click();
   await expect(token).toHaveCount(0);
 });
+
+test("журнал открывается поверх карты и показывает действия боя", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "+ Герой" }).click();
+  await page.getByRole("button", { name: "Журнал" }).click();
+  const dialog = page.getByRole("dialog", { name: "Журнал боя" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Добавлен: Герой");
+  await page.screenshot({ path: "test-results/journal.png" });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByLabel("Поле боя")).toBeVisible();
+});
