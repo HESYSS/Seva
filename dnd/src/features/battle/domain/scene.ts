@@ -1,8 +1,8 @@
-import type { BattleState, TokenStats } from "./types";
+import type { BattleState, StatusEffect, TokenStats } from "./types";
 
 export type MapVisibility = "gm" | "players";
 export type BattleMapRecord = { id: string; name: string; width: number; height: number; createdAt: string };
-export type StatusEffect = { id: string; name: string; remainingRounds: number | null };
+export type { StatusEffect } from "./types";
 export type JournalEntry = { id: string; at: string; round: number; type: "damage" | "healing" | "status" | "turn" | "round" | "note"; text: string; tokenId?: string };
 export type CombatantSnapshot = TokenStats;
 export type SceneToken = BattleState["tokens"][number] & { effects: StatusEffect[]; stats: CombatantSnapshot; visibleToPlayers: boolean };

@@ -39,6 +39,17 @@ it("allows manual HP and initiative correction without deleting a token", () => 
   expect(changed.tokens[0].initiative).toBe(20);
   expect(battleReducer(changed, { type: "set-hp", id: "a", hp: -1, maxHp: 12 })).toBe(changed);
 });
+it("keeps status durations under manual control", () => {
+  const state = { ...initialBattleState, tokens: [token("a", 10)] };
+  const effect = { id: "effect-1", name: "Ослеплён", remainingRounds: 2 };
+  const added = battleReducer(state, { type: "upsert-effect", id: "a", effect });
+  expect(added.tokens[0].effects).toEqual([effect]);
+  const advanced = battleReducer(added, { type: "next-turn" });
+  expect(advanced.tokens[0].effects?.[0].remainingRounds).toBe(2);
+  const edited = battleReducer(advanced, { type: "upsert-effect", id: "a", effect: { ...effect, remainingRounds: 1 } });
+  expect(edited.tokens[0].effects?.[0].remainingRounds).toBe(1);
+  expect(battleReducer(edited, { type: "remove-effect", id: "a", effectId: effect.id }).tokens[0].effects).toEqual([]);
+});
 it("uses one factory for every shape with unique ids", () => {
   const tokens = tokenKinds.map((item, index) => createToken({ kind: item.kind, hpInput: "8", initiativeInput: "12", index }));
   expect(new Set(tokens.map(t => t.id)).size).toBe(4);

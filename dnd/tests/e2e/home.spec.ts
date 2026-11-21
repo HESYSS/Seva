@@ -171,3 +171,23 @@ test("панель показывает защиту и позволяет вр�
   await expect(page.getByText("HP 5/12")).toBeVisible();
   await expect(page.getByText("Инициатива 25")).toBeVisible();
 });
+
+test("статус отображает ручной счётчик на токене", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "+ Герой" }).click();
+  await page.getByLabel("Очередь ходов").getByRole("button").click();
+  await page.getByText("Статусы (0)").click();
+  await page.getByRole("textbox", { name: "Новый статус" }).fill("Ослеплён");
+  await page.getByRole("spinbutton", { name: "Раундов осталось" }).fill("2");
+  await page.getByRole("button", { name: "Добавить статус" }).click();
+  const token = page.getByLabel("Поле боя").getByRole("button", { name: /статусы: Ослеплён/ });
+  await expect(token.locator("[class*='statusBadges']")).toContainText("2");
+  await page.screenshot({ path: "test-results/status-on-token.png" });
+  await page.getByRole("button", { name: "Закончить ход" }).click();
+  await expect(token.locator("[class*='statusBadges']")).toContainText("2");
+  await page.getByRole("spinbutton", { name: "Раундов осталось" }).first().fill("1");
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(token.locator("[class*='statusBadges']")).toContainText("1");
+  await page.getByRole("button", { name: "Убрать Ослеплён" }).click();
+  await expect(token).toHaveCount(0);
+});

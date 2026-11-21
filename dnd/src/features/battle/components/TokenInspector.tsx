@@ -2,6 +2,7 @@
 
 import { useState, type Dispatch, type FormEvent } from "react";
 import type { BattleAction, Token } from "../domain/types";
+import { StatusControls } from "./StatusControls";
 
 const damageTypes: Record<string, string> = { poison: "яд", fire: "огонь", cold: "холод", acid: "кислота", lightning: "молния", thunder: "гром", necrotic: "некротический", radiant: "излучение", psychic: "психический", force: "силовое", bludgeoning: "дробящий", piercing: "колющий", slashing: "рубящий" };
 const fieldClass = "mt-1 w-full rounded bg-neutral-800 p-2";
@@ -35,6 +36,7 @@ export function TokenInspector({ token, dispatch }: { token: Token; dispatch: Di
         {error && <p role="alert" className="text-red-400">{error}</p>}
       </form>
     </details>
+    <StatusControls token={token} dispatch={dispatch} />
     <button className="rounded bg-red-800 p-2 text-sm" onClick={() => dispatch({ type: "remove", id: token.id })}>Удалить токен</button>
   </div>;
 }

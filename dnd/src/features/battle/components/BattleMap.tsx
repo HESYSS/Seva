@@ -112,10 +112,17 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
         {state.tokens.map(token => <button key={token.id} className={`${styles.token} ${styles[token.kind]} ${token.hp === 0 ? styles.defeated : ""}`}
           style={{ left: token.x, top: token.y, backgroundColor: token.color, backgroundImage: token.image ? `url(${token.image})` : undefined, backgroundSize: "cover",
             "--token-color": token.color, "--health-progress": `${100 * (token.hp ?? token.maxHp ?? 1) / Math.max(1, token.maxHp ?? 1)}%` } as CSSProperties}
-          aria-label={`${token.label} ${token.id.slice(0, 6)}${token.hp === null ? "" : `, HP ${token.hp} из ${token.maxHp}`}`}
+          aria-label={`${token.label} ${token.id.slice(0, 6)}${token.hp === null ? "" : `, HP ${token.hp} из ${token.maxHp}`}${token.effects?.length ? `, статусы: ${token.effects.map(effect => effect.name).join(", ")}` : ""}`}
           aria-pressed={selected?.id === token.id}
           onPointerDown={e => { if (spaceDown) return; const rect = e.currentTarget.parentElement!.parentElement!.getBoundingClientRect(); const world = screenToWorld(state.viewport, e.clientX - rect.left, e.clientY - rect.top); drag.current = { id: token.id, offsetX: world.x - token.x, offsetY: world.y - token.y }; e.currentTarget.setPointerCapture(e.pointerId); selectToken(token.id); }}
-          onPointerUp={() => { drag.current = null; }} onClick={() => selectToken(token.id)} />)}
+          onPointerUp={() => { drag.current = null; }} onClick={() => selectToken(token.id)}>
+          {!!token.effects?.length && <span className={styles.statusBadges} aria-hidden="true">
+            {token.effects.slice(0, 3).map(effect => <span key={effect.id} title={`${effect.name}: ${effect.remainingRounds ?? "без срока"}`}>
+              {effect.remainingRounds ?? "∞"}
+            </span>)}
+            {token.effects.length > 3 && <span title={`Ещё ${token.effects.length - 3} статусов`}>+{token.effects.length - 3}</span>}
+          </span>}
+        </button>)}
       </div></div>
       {selected && <TokenActions key={selected.id} token={selected} viewport={state.viewport} onApply={(mode, amount) => dispatch({ type: mode, id: selected.id, amount })} />}
       {ordered.length > 0 && <div className={styles.initiativeDock} style={{ left: leftOpen ? 308 : 64, right: rightOpen ? 308 : 64 }}><div ref={initiativeRail} className={styles.initiativeRail} aria-label="Очередь ходов"><ol className={styles.initiativeList}>{ordered.map(token => <li key={token.id}><button className={styles.initiativePortrait} data-active={state.turnTokenId === token.id} aria-pressed={selected?.id === token.id} aria-label={`${labels.get(token.id)}, инициатива ${token.initiative}, жетон ${token.id.slice(0, 6)}`} title={`${labels.get(token.id)} · ${token.initiative}`} style={{ backgroundColor: token.color, backgroundImage: token.image ? `url(${token.image})` : undefined }} onClick={() => selectToken(token.id)} /></li>)}</ol></div></div>}

@@ -31,6 +31,17 @@ export function battleReducer(state: BattleState, action: BattleAction): BattleS
       return { ...state, tokens, turnTokenId: next.id, round: state.round + Number(next.wrapped) };
     }
     case "set-initiative": return Number.isFinite(action.value) ? { ...state, tokens: state.tokens.map(token => token.id === action.id ? { ...token, initiative: action.value } : token) } : state;
+    case "upsert-effect": {
+      const effect = { ...action.effect, name: action.effect.name.trim() };
+      if (!effect.name || effect.name.length > 100 || effect.remainingRounds !== null && (!Number.isInteger(effect.remainingRounds) || effect.remainingRounds < 0)) return state;
+      return { ...state, tokens: state.tokens.map(token => {
+        if (token.id !== action.id) return token;
+        const existing = token.effects ?? [];
+        if (!existing.some(item => item.id === effect.id) && existing.length >= 50) return token;
+        return { ...token, effects: existing.some(item => item.id === effect.id) ? existing.map(item => item.id === effect.id ? effect : item) : [...existing, effect] };
+      }) };
+    }
+    case "remove-effect": return { ...state, tokens: state.tokens.map(token => token.id === action.id ? { ...token, effects: (token.effects ?? []).filter(item => item.id !== action.effectId) } : token) };
     case "remove": {
       if (!state.tokens.some(token => token.id === action.id)) return state;
       const tokens = state.tokens.filter(token => token.id !== action.id);
