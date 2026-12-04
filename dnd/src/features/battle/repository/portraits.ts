@@ -14,7 +14,7 @@ export async function cropPortrait(bytes: Buffer, crop: { x: number; y: number; 
   const side = Math.max(1, Math.floor(Math.min(meta.width, meta.height) / crop.zoom));
   return sharp(oriented).extract({ left: Math.round((meta.width - side) * crop.x), top: Math.round((meta.height - side) * crop.y), width: side, height: side }).resize(512, 512).webp({ quality: 88 }).toBuffer();
 }
-export async function createPortrait(adventureId: string, bytes: Buffer, crop: { x: number; y: number; zoom: number }): Promise<string> {
+export async function createPortrait(adventureId: string | null, bytes: Buffer, crop: { x: number; y: number; zoom: number }): Promise<string> {
   const output = await cropPortrait(bytes, crop), id = randomUUID();
   await database().query("INSERT INTO portraits(id,adventure_id,bytes) VALUES($1,$2,$3)", [id, adventureId, output]);
   return `/api/portraits/${id}`;

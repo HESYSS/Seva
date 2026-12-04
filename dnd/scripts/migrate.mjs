@@ -29,4 +29,18 @@ try {
       VALUES ('11111111-1111-4111-8111-111111111111', $1, 'image/jpeg', $2, $3)
       ON CONFLICT (map_id, variant) DO NOTHING`, [variant, hash, bytes]);
   }
+  for (const file of ["Goblin", "Kobold", "Cultist", "Ambush Drake"]) {
+    const source = JSON.parse(await readFile(join(process.cwd(), "jsonDocument", `${file}.json`), "utf8"));
+    const attributes = source.system?.attributes ?? source.actorData?.attributes ?? {};
+    const ability = attributes.init?.ability || "dex";
+    const score = source.system?.abilities?.[ability]?.value;
+    const modifier = score == null ? Number(source.actorData?.attributes?.[ability]?.mod ?? 0) : Math.floor((Number(score) - 10) / 2);
+    const dr = source.system?.traits?.dr?.value ?? source.actorData?.traits?.dr ?? [];
+    const data = { kind: "monster", name: source.name, hp: Number(attributes.hp.max ?? attributes.hp.value), hpFormula: attributes.hp.formula ?? attributes.hp.calculation,
+      initiative: modifier + Number(attributes.init?.bonus || 0), armorClass: Number(attributes.ac?.flat ?? attributes.ac?.value) || null,
+      resistances: Array.isArray(dr) ? dr : String(dr).split(",").map(item => item.trim()).filter(Boolean), color: "#ef4444", image: source.img };
+    for (const [scope, key] of [[null, `global:${file}`], ["33333333-3333-4333-8333-333333333333", `starter:${file}`]]) {
+      await client.query("INSERT INTO library_entries(id,adventure_id,kind,data,source_json,seed_key) VALUES(gen_random_uuid(),$1,'monster',$2::jsonb,$3::jsonb,$4) ON CONFLICT(seed_key) DO NOTHING", [scope, JSON.stringify(data), JSON.stringify(source), key]);
+    }
+  }
 } finally { await client.end(); }

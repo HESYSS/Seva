@@ -8,10 +8,10 @@ export const libraryDataSchema = z.object({
   hp: z.number().int().min(0).max(1000000), hpFormula: z.string().trim().max(100).optional(),
   initiative: z.number().int().min(-1000).max(1000), armorClass: z.number().int().min(0).max(1000).nullable(),
   resistances: z.array(z.string().trim().min(1).max(100)).max(50), color: z.string().regex(/^#[0-9a-f]{6}$/i),
-  image: z.string().regex(/^\/api\/portraits\/[0-9a-f-]{36}$/i).optional(),
+  image: z.string().regex(/^(?:\/api\/portraits\/[0-9a-f-]{36}|https:\/\/img\.ttg\.club\/tokens\/round\/(?:goblin|kobold|cultist|ambush_drake)\.webp)$/i).optional(),
 }).refine(value => { if (!value.hpFormula) return true; try { return [rollHp(value.hpFormula, () => 0), rollHp(value.hpFormula, () => 0.999999)].every(hp => Number.isSafeInteger(hp) && hp <= 1000000); } catch { return false; } }, { message: "Неверная формула HP или результат больше 1000000", path: ["hpFormula"] });
 export type LibraryData = z.infer<typeof libraryDataSchema>;
-export type LibraryEntry = LibraryData & { id: string; adventureId: string; createdAt: string };
+export type LibraryEntry = LibraryData & { id: string; adventureId: string | null; createdAt: string };
 export function libraryToken(entry: LibraryEntry, index: number): Token {
   const token = entry.kind === "monster"
     ? createMonsterToken({ name: entry.name, hp: entry.hp, hpFormula: entry.hpFormula, initiativeModifier: entry.initiative, armorClass: entry.armorClass, resistances: entry.resistances, image: entry.image ?? "/monster-fallback.svg" }, index)
