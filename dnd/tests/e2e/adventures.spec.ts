@@ -19,6 +19,36 @@ test("приключение создаётся, переименовывает�
   await page.screenshot({ path: "test-results/adventures.png", fullPage: true });
 });
 
+test("JSON импорт показывает ошибки и обрабатывает дубликаты без изменения жетонов", async ({ page, request }) => {
+  const adventure = await (await request.post("/api/adventures", { data: { name: `JSON QA ${Date.now()}` } })).json();
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Приключение", exact: true }).selectOption(adventure.id);
+  const library = page.getByRole("region", { name: "Герои приключения", exact: true });
+  await library.getByText(/^Существа приключения/).click();
+  await library.getByText("Импорт существ из JSON", { exact: true }).click();
+  await library.getByLabel("JSON файлы").setInputFiles([
+    { name: "Goblin.json", mimeType: "application/json", buffer: await readFile("jsonDocument/Goblin.json") },
+    { name: "Kobold.json", mimeType: "application/json", buffer: await readFile("jsonDocument/Kobold.json") },
+    { name: "bad.json", mimeType: "application/json", buffer: Buffer.from("{}") },
+  ]);
+  await expect(library.getByRole("alert").filter({ hasText: /Не найдены/ })).toBeVisible();
+  await expect(library.getByText(/HP 2к6/)).toBeVisible();
+  await library.getByText("Goblin.json", { exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/json-preview.png", fullPage: true });
+  await library.getByRole("button", { name: "Подтвердить импорт" }).click();
+  await library.getByRole("button", { name: "+ Гоблин [Goblin]", exact: true }).click();
+  const token = page.getByLabel("Поле боя").getByRole("button", { name: /^Гоблин/ });
+  const original = await token.getAttribute("aria-label");
+  await library.getByLabel("JSON файлы").setInputFiles("jsonDocument/Goblin.json");
+  await expect(library.getByText("Найден дубликат")).toBeVisible();
+  await expect(library.getByRole("button", { name: "Подтвердить импорт" })).toBeDisabled();
+  await library.getByRole("combobox", { name: "Действие: Goblin.json" }).selectOption("replace");
+  await library.getByRole("button", { name: "Подтвердить импорт" }).click();
+  await expect(library.getByText("Существа импортированы.")).toBeVisible();
+  expect((await (await request.get(`/api/adventures/${adventure.id}/library`)).json()).length).toBe(2);
+  await expect(token).toHaveAttribute("aria-label", original!);
+});
+
 test("портрет кадрируется и появляется в библиотеке и на жетоне", async ({ page, request }) => {
   const adventure = await (await request.post("/api/adventures", { data: { name: `Портрет QA ${Date.now()}` } })).json();
   await page.goto("/");

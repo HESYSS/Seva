@@ -14,7 +14,7 @@ export type LibraryData = z.infer<typeof libraryDataSchema>;
 export type LibraryEntry = LibraryData & { id: string; adventureId: string; createdAt: string };
 export function libraryToken(entry: LibraryEntry, index: number): Token {
   const token = entry.kind === "monster"
-    ? createMonsterToken({ name: entry.name, hp: entry.hp, hpFormula: entry.hpFormula, initiativeModifier: entry.initiative, armorClass: entry.armorClass, resistances: entry.resistances, image: entry.image }, index)
+    ? createMonsterToken({ name: entry.name, hp: entry.hp, hpFormula: entry.hpFormula, initiativeModifier: entry.initiative, armorClass: entry.armorClass, resistances: entry.resistances, image: entry.image ?? "/monster-fallback.svg" }, index)
     : createToken({ kind: "hero", label: entry.name, hpInput: String(entry.hp), initiativeInput: String(entry.initiative), image: entry.image, index });
   return { ...token, color: entry.color, stats: { armorClass: entry.armorClass, resistances: [...entry.resistances], sourceKey: `library:${entry.id}` } };
 }
