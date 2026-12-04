@@ -28,6 +28,39 @@ test("общая библиотека создаёт героя и добавл�
   await page.screenshot({ path: "test-results/shared-library.png", fullPage: true });
 });
 
+test("история браузера сохраняет бой и отменяет выход при отказе записи", async ({ page, request }) => {
+  const adventure = await (await request.post("/api/adventures", { data: { name: `История браузера ${Date.now()}` } })).json();
+  const image = await readFile("public/maps/battle.jpg");
+  const map = await (await request.post("/api/maps", { multipart: { name: "Тракт", adventureId: adventure.id, image: { name: "map.jpg", mimeType: "image/jpeg", buffer: image } } })).json();
+  await request.post(`/api/adventures/${adventure.id}/library`, { data: { kind: "hero", name: "Лина", hp: 24, initiative: 15, armorClass: 16, resistances: [], color: "#22c55e" } });
+  const listUrl = `/adventures?adventure=${adventure.id}`, battleUrl = `/adventures/${adventure.id}/maps/${map.id}`;
+  await page.goto(listUrl);
+  await page.getByRole("link", { name: "Открыть сцену →" }).click();
+  await page.getByRole("button", { name: "Добавить группу", exact: true }).click();
+  await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(1);
+  await page.evaluate(() => history.back());
+  await expect(page).toHaveURL(new RegExp(`/adventures\\?adventure=${adventure.id}$`));
+  await expect(page.getByRole("heading", { name: adventure.name, exact: true })).toBeVisible();
+  const saved = await (await request.get(`/api/maps/${map.id}/scene?adventureId=${adventure.id}`)).json();
+  expect(saved.tokens.length).toBe(1);
+  await page.evaluate(() => history.forward());
+  await expect(page).toHaveURL(new RegExp(`${battleUrl}$`));
+  await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Монстры", exact: true }).click();
+  await page.getByRole("button", { name: "+ Круг", exact: true }).click();
+  await page.route("**/api/scenes/*", route => route.request().method() === "PUT" ? route.fulfill({ status: 503, json: { error: "QA: запись недоступна" } }) : route.continue());
+  await page.evaluate(() => history.back());
+  await expect(page.getByRole("alert").filter({ hasText: "QA: запись недоступна" })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`${battleUrl}$`));
+  await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "К приключению", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${battleUrl}$`));
+  await page.unroute("**/api/scenes/*");
+  await page.getByRole("button", { name: "К приключению", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/adventures\\?adventure=${adventure.id}$`));
+  expect((await (await request.get(`/api/maps/${map.id}/scene?adventureId=${adventure.id}`)).json()).tokens.length).toBe(2);
+});
+
 test("боевые вкладки добавляют жетоны и сохраняют состояние при сворачивании", async ({ page, request }) => {
   const adventure = await (await request.post("/api/adventures", { data: { name: `Вкладки ${Date.now()}` } })).json();
   const image = await readFile("public/maps/battle.jpg");

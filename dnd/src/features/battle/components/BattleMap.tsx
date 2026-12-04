@@ -17,7 +17,7 @@ import { libraryToken, missingHeroes, type LibraryEntry } from "../domain/librar
 import { BattleTools, type BattleTab } from "./BattleTools";
 import { useBattleScene } from "../client/useBattleScene";
 import { useSettings, useSettingsScope } from "../../workspace/SettingsProvider";
-import { useRouter } from "next/navigation";
+import { useBattleNavigation } from "../../workspace/NavigationProvider";
 
 const compactQuery = "(max-width: 900px)";
 function subscribeToLayout(onChange: () => void) {
@@ -46,16 +46,11 @@ export function BattleMap({ initialAdventureId = DEFAULT_ADVENTURE_ID, initialMa
   const rightOpen = compact && leftOpen ? false : rightOverride ?? !compact;
   const [hpInput, setHpInput] = useState("10"), [initiativeInput, setInitiativeInput] = useState("10"), [error, setError] = useState("");
   const adventureId = initialAdventureId, mapId = initialMapId;
-  const session = useBattleScene(adventureId, mapId), router = useRouter(), { preferences } = useSettings();
-  const [navigating, setNavigating] = useState(false);
-  const transitioning = session.busy || navigating;
+  const session = useBattleScene(adventureId, mapId), { preferences } = useSettings();
+  const navigation = useBattleNavigation(session.save, session.dirty);
+  const transitioning = session.busy || navigation.pending;
   useSettingsScope({ adventure: session.adventure, map: session.maps.find(map => map.id === mapId), beforeAction: session.save,
     onAdventureSaved: session.setAdventure, onMapSaved: saved => session.setMaps(items => items.map(map => map.id === saved.id ? saved : map)) });
-  async function navigate(href: string) {
-    if (transitioning) return;
-    setNavigating(true);
-    try { await session.save(); router.push(href); } catch (reason) { setNavigating(false); setError(reason instanceof Error ? reason.message : "Не удалось сохранить бой"); }
-  }
   function changeTab(tab: BattleTab | null) { setTabOverride(tab); if (tab && compact) setRightOverride(false); }
   const [journalOpen, setJournalOpen] = useState(false);
   const closeJournal = useCallback(() => setJournalOpen(false), []);
@@ -121,7 +116,7 @@ export function BattleMap({ initialAdventureId = DEFAULT_ADVENTURE_ID, initialMa
   return <div data-adventure-id={adventureId} aria-busy={transitioning} className="relative h-screen min-h-[500px] overflow-hidden bg-neutral-950 text-neutral-100" onClickCapture={event => { if (transitioning) { event.preventDefault(); event.stopPropagation(); } }} onPointerDownCapture={event => { if (transitioning) { event.preventDefault(); event.stopPropagation(); } }}>
     <BattleTools active={activeTab} onTab={changeTab} entries={session.entries} maps={session.maps} mapId={mapId} adventureId={adventureId} adventureName={session.adventure?.name}
       onAdd={addLibraryEntry} onGroup={addGroup} onShape={add} hp={hpInput} onHp={setHpInput} initiative={initiativeInput} onInitiative={setInitiativeInput}
-      onNavigate={href => void navigate(href)} onSave={() => void session.save().catch(() => {})} dirty={session.dirty} error={session.error || error} busy={transitioning} />
+      onNavigate={href => { if (!transitioning) void navigation.navigate(href); }} onSave={() => void session.save().catch(() => {})} dirty={session.dirty} error={navigation.error || session.error || error} busy={transitioning} />
     <main className="absolute inset-0"><h1 className="sr-only">Карта боя D&amp;D</h1>
       <div className={styles.viewport} aria-label="Поле боя" style={{ cursor: spaceDown ? "grab" : zoomDown ? "zoom-in" : "default" }} onWheel={e => { if (!zoomDown) return; e.preventDefault(); const rect = e.currentTarget.getBoundingClientRect(); dispatch({ type: "viewport", value: zoomAt(state.viewport, e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.1 : 1 / 1.1) }); }} onPointerDown={e => { if (spaceDown && e.button === 0) { pan.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); } }} onPointerMove={e => { if (pan.current) { dispatch({ type: "viewport", value: { ...state.viewport, offsetX: state.viewport.offsetX + e.clientX - pan.current.x, offsetY: state.viewport.offsetY + e.clientY - pan.current.y } }); pan.current = { x: e.clientX, y: e.clientY }; return; } if (!drag.current) return; const rect = e.currentTarget.getBoundingClientRect(); const world = screenToWorld(state.viewport, e.clientX - rect.left, e.clientY - rect.top); dispatch({ type: "move", id: drag.current.id, x: world.x - drag.current.offsetX, y: world.y - drag.current.offsetY }); }} onPointerUp={() => { drag.current = null; pan.current = null; }}>
       <div className={styles.world} style={{ transform: `translate(${state.viewport.offsetX}px, ${state.viewport.offsetY}px) scale(${state.viewport.scale})`, backgroundImage: !mapId ? "none" : mapId === DEFAULT_MAP_ID ? `url(/api/maps/${mapId}/image), url(/maps/battle.jpg)` : `url(/api/maps/${mapId}/image)` }}>
