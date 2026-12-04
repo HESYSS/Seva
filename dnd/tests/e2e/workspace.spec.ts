@@ -10,8 +10,14 @@ test("общая библиотека создаёт героя и добавл�
   await editor.getByLabel("Имя", { exact: true }).fill(name);
   await editor.getByLabel("Исходный HP").fill("24");
   await editor.getByLabel("Файл портрета").setInputFiles("public/maps/battle.jpg");
+  let releaseUpload: () => void = () => {};
+  const uploadGate = new Promise<void>(resolve => { releaseUpload = resolve; });
+  await page.route("**/api/library/portraits", async route => { await uploadGate; await route.continue(); });
   await editor.getByRole("button", { name: "Применить портрет" }).click();
+  await expect(editor.getByRole("button", { name: "Сохранить запись" })).toBeDisabled();
+  releaseUpload();
   await expect(editor.getByRole("button", { name: "Убрать портрет" })).toBeVisible();
+  await page.unroute("**/api/library/portraits");
   await editor.getByRole("button", { name: "Сохранить запись" }).click();
   await page.getByRole("searchbox", { name: "Поиск по библиотеке" }).fill(name);
   const card = page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
@@ -26,6 +32,23 @@ test("общая библиотека создаёт героя и добавл�
   const entries = await (await request.get(`/api/adventures/${adventure.id}/library`)).json();
   expect(entries[0].hp).toBe(24);
   await page.screenshot({ path: "test-results/shared-library.png", fullPage: true });
+});
+
+test("ошибка создания приключения сохраняет введённое имя и позволяет повторить", async ({ page }) => {
+  const name = `Повтор ${Date.now()}`;
+  await page.goto("/adventures");
+  await page.getByRole("button", { name: "Создать приключение", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Новое приключение" });
+  await dialog.getByLabel("Название приключения").fill(name);
+  await page.route("**/api/adventures", route => route.request().method() === "POST" ? route.fulfill({ status: 503, json: { error: "QA: создание недоступно" } }) : route.continue());
+  await dialog.getByRole("button", { name: "Создать", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("QA: создание недоступно");
+  await expect(dialog.getByLabel("Название приключения")).toHaveValue(name);
+  await page.unroute("**/api/adventures");
+  await dialog.getByRole("button", { name: "Создать", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Поиск приключений" }).fill(name);
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 });
 
 test("библиотека и настройки помещаются на узком экране", async ({ page }) => {

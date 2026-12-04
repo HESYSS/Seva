@@ -1,11 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { getMonsters } from "../../src/features/battle/repository/monsters";
+const battleUrl = "/adventures/33333333-3333-4333-8333-333333333333/maps/11111111-1111-4111-8111-111111111111";
+async function goBattle(page: Page) { await page.goto(battleUrl); await page.getByRole("button", { name: "Монстры", exact: true }).click(); }
+async function addQuickHero(page: Page) { await page.getByRole("button", { name: "Герои", exact: true }).click(); await page.getByText("Быстрый жетон", { exact: true }).click(); await page.getByRole("button", { name: "+ Герой", exact: true }).click(); await page.getByRole("button", { name: "Монстры", exact: true }).click(); }
 
 test.beforeEach(async ({ page }) => {
   const adventureId = "33333333-3333-4333-8333-333333333333", mapId = "11111111-1111-4111-8111-111111111111";
   let scene: Record<string, unknown> = { id: "22222222-2222-4222-8222-222222222222", mapId, name: "Гринест", round: 1, version: 0, tokens: [], selectedTokenId: null, turnTokenId: null,
     viewport: { scale: 1, offsetX: 0, offsetY: 0 }, journal: [], updatedAt: "2026-01-01T00:00:00.000Z" };
   await page.route("**/api/adventures", route => route.fulfill({ json: [{ id: adventureId, name: "Первое приключение", archived: false, createdAt: "2026-01-01T00:00:00.000Z" }] }));
-  await page.route("**/api/adventures/*/library", route => route.fulfill({ json: [] }));
+  const entries = (await getMonsters()).map((monster, index) => ({ id: `44444444-4444-4444-8444-${String(index + 1).padStart(12, "0")}`, adventureId, createdAt: "2026-01-01T00:00:00.000Z", kind: "monster", name: monster.name, hp: monster.hp, hpFormula: monster.hpFormula, initiative: monster.initiativeModifier, armorClass: monster.armorClass, resistances: monster.resistances, image: monster.image, color: "#ef4444" }));
+  await page.route("**/api/adventures/*/library", route => route.fulfill({ json: entries }));
   await page.route("**/api/maps?*", route => route.fulfill({ json: [{ id: mapId, adventureId, name: "Гринест", width: 2064, height: 1538, archived: false, sortOrder: 0, createdAt: "2026-01-01T00:00:00.000Z" }] }));
   await page.route(`**/api/maps/${mapId}/scene?*`, route => route.fulfill({ json: scene }));
   await page.route("**/api/scenes/*", async route => {
@@ -16,8 +21,8 @@ test.beforeEach(async ({ page }) => {
 
 test("ошибка загрузки базы оставляет понятное сообщение и доступную карту", async ({ page }) => {
   await page.route("**/api/adventures", route => route.fulfill({ status: 503, json: { error: "Недоступна база" } }));
-  await page.goto("/");
-  await expect(page.getByRole("alert").filter({ hasText: "Сохранение недоступно" })).toBeVisible();
+  await goBattle(page);
+  await expect(page.getByRole("alert").filter({ hasText: "Сцена недоступна" })).toBeVisible();
   await expect(page.getByLabel("Поле боя")).toBeVisible();
   await page.getByRole("button", { name: "+ Круг", exact: true }).click();
   await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(1);
@@ -26,10 +31,10 @@ test("ошибка загрузки базы оставляет понятное
 test("каркас карты открывается", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await goBattle(page);
   await expect(page.getByRole("heading", { name: "Карта боя D&D" })).toBeAttached();
   await expect(page.getByLabel("Поле боя")).toBeVisible();
-  await page.getByRole("button", { name: "+ Герой" }).click();
+  await addQuickHero(page);
   await expect(page.getByRole("button", { name: /Герой [a-f0-9]/ })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await page.getByRole("button", { name: "+ Квадрат" }).click();
@@ -56,25 +61,25 @@ test("каркас карты открывается", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Герой, инициатива/ })).toHaveAttribute("data-active", "true");
   await expect(page.getByLabel("Поле боя").getByRole("button", { name: /Герой.*текущий ход/ })).toHaveClass(/currentTurn/);
   await expect(page.getByText("Раунд 1")).toBeVisible();
-  await page.getByRole("button", { name: /\+ Гоблин/ }).click();
+  await page.getByRole("button", { name: /Гоблин \[Goblin\]/ }).click();
   await expect(page.getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByRole("button", { name: /\+ Гоблин/ }).locator('[aria-hidden="true"]')).toHaveCSS("background-image", /goblin\.webp/);
+  await expect(page.getByRole("button", { name: /Гоблин \[Goblin\]/ }).locator('span[aria-hidden="true"]').first()).toHaveCSS("background-image", /goblin\.webp/);
   await expect(page.getByLabel("Очередь ходов").getByRole("button").last()).toBeEmpty();
   await page.getByRole("button", { name: /Гоблин \[Goblin\], инициатива/ }).click();
   await expect(page.getByText("Выбран: Гоблин [Goblin]")).toBeVisible();
   const mapWidth = await page.getByLabel("Поле боя").evaluate(element => element.getBoundingClientRect().width);
-  await page.getByRole("button", { name: "Скрыть библиотеку" }).click();
+  await page.getByRole("button", { name: "Монстры", exact: true }).click();
   await page.getByRole("button", { name: "Скрыть панель боя" }).click();
   expect(await page.getByLabel("Поле боя").evaluate(element => element.getBoundingClientRect().width)).toBe(mapWidth);
-  await page.getByRole("button", { name: "Показать библиотеку" }).click();
+  await page.getByRole("button", { name: "Монстры", exact: true }).click();
   await page.getByRole("button", { name: "Показать панель боя" }).click();
   await page.screenshot({ path: "test-results/battle-map.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
 test("жетон двигается отдельно от камеры при pan", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "+ Герой" }).click();
+  await goBattle(page);
+  await addQuickHero(page);
   const token = page.getByRole("button", { name: /Герой [a-f0-9]/ });
   const before = await token.evaluate(element => ({ left: (element as HTMLElement).style.left, top: (element as HTMLElement).style.top }));
   const box = await token.boundingBox();
@@ -98,7 +103,7 @@ test("жетон двигается отдельно от камеры при pa
 });
 
 test("нулевой HP оставляет жетон на карте и исключает из инициативы", async ({ page }) => {
-  await page.goto("/");
+  await goBattle(page);
   await page.getByRole("button", { name: "+ Квадрат" }).click();
   await page.getByRole("button", { name: "+ Ромб" }).click();
   await page.getByRole("button", { name: /Квадрат [a-f0-9]/ }).click();
@@ -122,7 +127,7 @@ test("нулевой HP оставляет жетон на карте и иск�
 });
 
 test("длинная очередь прокручивается к текущему жетону", async ({ page }) => {
-  await page.goto("/");
+  await goBattle(page);
   for (let index = 0; index < 18; index++) await page.getByRole("button", { name: "+ Круг" }).click();
   const rail = page.getByLabel("Очередь ходов");
   await expect(rail.getByRole("listitem")).toHaveCount(18);
@@ -140,31 +145,27 @@ test("длинная очередь прокручивается к текуще
 
 test("узкий экран сохраняет карту и открывает панели по очереди", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto(battleUrl);
   const map = page.getByLabel("Поле боя");
-  await expect(page.getByRole("button", { name: "Показать библиотеку" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Показать панель боя" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Монстры", exact: true })).toBeVisible();
   expect(await map.evaluate(element => element.getBoundingClientRect().width)).toBe(390);
-  const closedLibrary = await page.getByRole("complementary", { name: "Библиотека" }).boundingBox();
-  expect(closedLibrary?.width).toBeLessThan(60);
-  expect(closedLibrary?.height).toBeLessThan(60);
-  await page.screenshot({ path: "test-results/battle-map-mobile-closed.png", fullPage: true });
-  await page.getByRole("button", { name: "Показать библиотеку" }).click();
-  await page.getByRole("button", { name: "+ Герой" }).click();
+  await expect(page.getByRole("complementary", { name: "Монстры", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Монстры", exact: true }).click();
+  await page.getByRole("button", { name: "+ Круг", exact: true }).click();
   await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(1);
   await page.getByRole("button", { name: "Показать панель боя" }).click();
-  await expect(page.getByRole("button", { name: "+ Герой" })).toHaveCount(0);
+  await expect(page.getByRole("complementary", { name: "Монстры", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Закончить ход" }).click();
   await page.getByLabel("Очередь ходов").getByRole("button").click();
-  await expect(page.getByText("Выбран: Герой")).toBeVisible();
-  await page.screenshot({ path: "test-results/battle-map-mobile.png", fullPage: true });
+  await expect(page.getByText("Выбран: Круг")).toBeVisible();
+  await page.screenshot({ path: "test-results/battle-map-mobile.png" });
 });
 
 test("монстр бросает HP и инициативу из JSON независимо от полей фигур", async ({ page }) => {
-  await page.goto("/");
+  await goBattle(page);
   await page.getByRole("spinbutton", { name: "Инициатива героя и фигур" }).fill("99");
   await page.getByRole("textbox", { name: "HP героя и фигур" }).fill("100");
-  await page.getByRole("button", { name: /\+ Кобольд/ }).click();
+  await page.getByRole("button", { name: /Кобольд \[Kobold\]/ }).click();
   const portrait = page.getByLabel("Очередь ходов").getByRole("button");
   const title = await portrait.getAttribute("title");
   expect(Number(title?.split(" · ").at(-1))).toBeGreaterThanOrEqual(3);
@@ -174,7 +175,7 @@ test("монстр бросает HP и инициативу из JSON неза�
   const hpValue = Number(hp?.match(/^HP (\d+)\//)?.[1]);
   expect(hpValue).toBeGreaterThanOrEqual(0);
   expect(hpValue).toBeLessThanOrEqual(10);
-  await page.getByRole("button", { name: /\+ Гоблин/ }).click();
+  await page.getByRole("button", { name: /Гоблин \[Goblin\]/ }).click();
   await page.getByLabel("Очередь ходов").getByRole("button", { name: /Гоблин/ }).click();
   const goblinHp = await page.getByText(/^HP \d+\/\d+$/).textContent();
   const goblinValue = Number(goblinHp?.match(/^HP (\d+)\//)?.[1]);
@@ -183,8 +184,8 @@ test("монстр бросает HP и инициативу из JSON неза�
 });
 
 test("панель показывает защиту и позволяет вручную поправить HP и инициативу", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: /\+ Охотничий дрейк/ }).click();
+  await goBattle(page);
+  await page.getByRole("button", { name: /Охотничий дрейк \[Ambush Drake\]/ }).click();
   await page.getByLabel("Очередь ходов").getByRole("button").click();
   await expect(page.getByText("Защита: 13")).toBeVisible();
   await expect(page.getByText("Сопротивления: яд")).toBeVisible();
@@ -198,8 +199,8 @@ test("панель показывает защиту и позволяет вр�
 });
 
 test("статус отображает ручной счётчик на токене", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "+ Герой" }).click();
+  await goBattle(page);
+  await addQuickHero(page);
   await page.getByLabel("Очередь ходов").getByRole("button").click();
   await page.getByText("Статусы (0)").click();
   await page.getByRole("textbox", { name: "Новый статус" }).fill("Ослеплён");
@@ -218,8 +219,8 @@ test("статус отображает ручной счётчик на ток�
 });
 
 test("журнал открывается поверх карты и показывает действия боя", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "+ Герой" }).click();
+  await goBattle(page);
+  await addQuickHero(page);
   await page.getByRole("button", { name: "Журнал" }).click();
   const dialog = page.getByRole("dialog", { name: "Журнал боя" });
   await expect(dialog).toBeVisible();
@@ -248,9 +249,9 @@ test("конец раунда сохраняет бой и журнал для �
   await page.route(`**/api/maps/${mapId}/scene?*`, route => route.fulfill({ json: scene }));
   await page.route("**/api/maps?*", route => route.fulfill({ json: [{ id: mapId, name: "Гринест", width: 1920, height: 1080,
     createdAt: "2026-01-01T00:00:00.000Z" }] }));
-  await page.goto("/");
+  await goBattle(page);
   await expect(page.getByRole("status", { name: "Сохранено" })).toBeVisible();
-  await page.getByRole("button", { name: "+ Герой" }).click();
+  await addQuickHero(page);
   await page.getByRole("button", { name: "Закончить ход" }).click();
   await page.getByRole("button", { name: "Закончить ход" }).click();
   await expect.poll(() => scene.round).toBe(2);
