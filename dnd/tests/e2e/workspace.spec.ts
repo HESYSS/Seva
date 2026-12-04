@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 test("общая библиотека создаёт героя и добавляет независимую копию в приключение", async ({ page, request }) => {
   const name = `Лина ${Date.now()}`;
@@ -25,6 +26,32 @@ test("общая библиотека создаёт героя и добавл�
   const entries = await (await request.get(`/api/adventures/${adventure.id}/library`)).json();
   expect(entries[0].hp).toBe(24);
   await page.screenshot({ path: "test-results/shared-library.png", fullPage: true });
+});
+
+test("боевые вкладки добавляют жетоны и сохраняют состояние при сворачивании", async ({ page, request }) => {
+  const adventure = await (await request.post("/api/adventures", { data: { name: `Вкладки ${Date.now()}` } })).json();
+  const image = await readFile("public/maps/battle.jpg");
+  const map = await (await request.post("/api/maps", { multipart: { name: "Деревня", adventureId: adventure.id, image: { name: "map.jpg", mimeType: "image/jpeg", buffer: image } } })).json();
+  await request.post(`/api/adventures/${adventure.id}/library`, { data: { kind: "hero", name: "Лина", hp: 24, initiative: 15, armorClass: 16, resistances: [], color: "#22c55e" } });
+  const global = await (await request.get("/api/library")).json();
+  await request.post(`/api/adventures/${adventure.id}/copy`, { data: { ids: [global.find((entry: { name: string }) => entry.name.includes("Goblin")).id] } });
+  await page.goto(`/adventures/${adventure.id}/maps/${map.id}`);
+  await page.getByRole("button", { name: "Добавить группу", exact: true }).click();
+  await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Монстры", exact: true }).click();
+  await page.getByRole("button", { name: /Гоблин \[Goblin\]/ }).click();
+  await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Монстры", exact: true }).click();
+  await expect(page.getByRole("complementary", { name: "Монстры", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Монстры", exact: true }).click();
+  await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Настройки", exact: true }).click();
+  await page.getByRole("dialog", { name: "Настройки", exact: true }).getByRole("checkbox", { name: "Показывать сетку" }).uncheck();
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[class*="grid"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Сохранить бой", exact: true }).click();
+  await expect(page.getByRole("status", { name: "Сохранено", exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/battle-tabs.png", fullPage: true });
 });
 
 test("единое окно настроек сохраняет общие параметры и настройки приключения", async ({ page, request }) => {
