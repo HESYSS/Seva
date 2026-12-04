@@ -7,7 +7,7 @@ import { responseData } from "../battle/client/http";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icon";
 import { useSettings } from "./SettingsProvider";
-export const battleHref = (adventureId: string, mapId: string) => `/adventures/${adventureId}/maps/${mapId}`;
+import { battleHref } from "./routes";
 export function AdventureMaps({ adventureId }: { adventureId: string }) {
   const [maps, setMaps] = useState<BattleMapRecord[]>([]), [loading, setLoading] = useState(true), [query, setQuery] = useState(""), [archived, setArchived] = useState(false);
   const [upload, setUpload] = useState(false), [name, setName] = useState(""), [file, setFile] = useState<File | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");

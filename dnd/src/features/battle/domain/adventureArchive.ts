@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { libraryDataSchema } from "./library";
 import { sceneSchema } from "./sceneSchema";
+import { gridSettingsSchema } from "./grid";
 const base64 = z.string().max(14 * 1024 * 1024).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/);
 export const archiveSchema = z.object({
   format: z.literal("dnd-adventure"), version: z.literal(1),
   adventure: z.object({ name: z.string().trim().min(1).max(150) }),
-  maps: z.array(z.object({ id: z.uuid(), name: z.string().trim().min(1).max(150), width: z.number().int().positive(), height: z.number().int().positive(), archived: z.boolean(), sortOrder: z.number().int().min(-100000).max(100000),
+  maps: z.array(z.object({ id: z.uuid(), name: z.string().trim().min(1).max(150), width: z.number().int().positive(), height: z.number().int().positive(), archived: z.boolean(), sortOrder: z.number().int().min(-100000).max(100000), grid: gridSettingsSchema.optional(),
     images: z.array(z.object({ variant: z.enum(["gm", "players"]), mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]), base64 })).length(2) })).max(200),
   portraits: z.array(z.object({ id: z.uuid(), base64 })).max(1000),
   library: z.array(z.object({ id: z.uuid(), data: libraryDataSchema, source: z.unknown() })).max(1000),

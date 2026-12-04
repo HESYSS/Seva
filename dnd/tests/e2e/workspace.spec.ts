@@ -136,6 +136,7 @@ test("боевые вкладки добавляют жетоны и сохра�
   await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(2);
   await page.getByRole("button", { name: "Настройки", exact: true }).click();
   await page.getByRole("dialog", { name: "Настройки", exact: true }).getByRole("checkbox", { name: "Показывать сетку" }).uncheck();
+  await expect(page.getByRole("dialog", { name: "Настройки", exact: true }).getByRole("checkbox", { name: "Показывать сетку" })).toBeEnabled();
   await page.keyboard.press("Escape");
   await expect(page.locator('[class*="grid"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Сохранить бой", exact: true }).click();

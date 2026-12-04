@@ -112,6 +112,8 @@ test("быстрый переход между картами хранит от�
 test("резервная копия через настройки восстанавливает портрет JSON и бой", async ({ page, request }) => {
   const adventure = await createAdventure(request, "Архив");
   const map = await createMap(request, adventure.id, "Башня");
+  const grid = { visible: true, size: 72, offsetX: 13, offsetY: -9, color: "#ffcc00", opacity: 0.4 };
+  expect((await request.put(`/api/maps/${map.id}/grid`, { data: { adventureId: adventure.id, grid, version: 0 } })).ok()).toBe(true);
   const portrait = await (await request.post(`/api/adventures/${adventure.id}/portraits`, { multipart: { image: { name: "portrait.jpg", mimeType: "image/jpeg", buffer: await readFile("public/maps/battle.jpg") }, x: "0.5", y: "0.5", zoom: "2" } })).json();
   const hero = await (await request.post(`/api/adventures/${adventure.id}/library`, { data: { ...heroData, image: portrait.image } })).json();
   const source = JSON.parse(await readFile("jsonDocument/Goblin.json", "utf8"));
@@ -135,6 +137,7 @@ test("резервная копия через настройки восстан
   const copied = (await (await request.get("/api/adventures")).json()).find((item: { name: string }) => item.name === `${adventure.name} (копия)`);
   const restored = JSON.parse(gunzipSync(await (await request.get(`/api/adventures/${copied.id}/export`)).body()).toString("utf8"));
   expect(restored.maps[0].id).not.toBe(map.id);
+  expect(restored.maps[0].grid).toEqual(grid);
   expect(restored.maps[0].images).toEqual(before.maps[0].images);
   expect(restored.portraits[0].base64).toBe(before.portraits[0].base64);
   expect(restored.library.find((entry: { data: { kind: string } }) => entry.data.kind === "monster").source).toEqual(source);

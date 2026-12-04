@@ -16,7 +16,7 @@ function historyTracker(): Tracker {
   history.replaceState = (data, unused, url) => { const values = record(data); const next = typeof values[marker] === "number" ? values[marker] : tracker.index; replace({ ...values, [marker]: next }, unused, url); tracker.index = next; };
   win.__dndHistory = tracker; return tracker;
 }
-const Context = createContext<{ navigate: (href: string) => Promise<void>; register: (guard: Guard | null) => void; pending: boolean; error: string } | null>(null);
+const Context = createContext<{ navigate: (href: string) => Promise<void>; register: (guard: Guard | null) => void; clearError: () => void; pending: boolean; error: string } | null>(null);
 export function useNavigation() { const value = useContext(Context); if (!value) throw new Error("NavigationProvider отсутствует"); return value; }
 export function useBattleNavigation(save: () => Promise<void>, dirty: boolean) {
   const navigation = useNavigation(), dirtyRef = useRef(dirty);
@@ -30,6 +30,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   const committedPath = useRef(pathname);
   const [pending, setPending] = useState(false), [error, setError] = useState("");
   const register = useCallback((value: Guard | null) => { guard.current = value; }, []);
+  const clearError = useCallback(() => setError(""), []);
   useEffect(() => { committedPath.current = pathname; queueMicrotask(() => { busy.current = false; setPending(false); }); }, [pathname]);
   const navigate = useCallback(async (href: string) => {
     const target = new URL(href, location.href);
@@ -78,5 +79,5 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     window.addEventListener("popstate", pop, true); document.addEventListener("click", link, true);
     return () => { window.removeEventListener("popstate", pop, true); document.removeEventListener("click", link, true); };
   }, [navigate]);
-  return <Context.Provider value={{ navigate, register, pending, error }}>{children}{pending && <div className="navigation-pending" role="status">Сохраняем бой перед переходом…</div>}</Context.Provider>;
+  return <Context.Provider value={{ navigate, register, clearError, pending, error }}>{children}{pending && <div className="navigation-pending" role="status">Сохраняем бой перед переходом…</div>}</Context.Provider>;
 }

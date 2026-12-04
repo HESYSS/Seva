@@ -3,9 +3,10 @@ import sharp from "sharp";
 import { database } from "./database";
 import type { BattleMapRecord } from "../domain/scene";
 import { DEFAULT_ADVENTURE_ID } from "../domain/adventure";
+import type { GridSettings } from "../domain/grid";
 
-type MapRow = { id: string; name: string; width: number; height: number; created_at: Date; adventure_id: string; archived: boolean; sort_order: number };
-const toMap = (row: MapRow): BattleMapRecord => ({ id: row.id, name: row.name, width: row.width, height: row.height, createdAt: row.created_at.toISOString(), adventureId: row.adventure_id, archived: row.archived, sortOrder: row.sort_order });
+type MapRow = { id: string; name: string; width: number; height: number; created_at: Date; adventure_id: string; archived: boolean; sort_order: number; grid: GridSettings | null; grid_version: number };
+const toMap = (row: MapRow): BattleMapRecord => ({ id: row.id, name: row.name, width: row.width, height: row.height, createdAt: row.created_at.toISOString(), adventureId: row.adventure_id, archived: row.archived, sortOrder: row.sort_order, grid: row.grid ?? undefined, gridVersion: row.grid_version });
 
 export async function listMaps(adventureId = DEFAULT_ADVENTURE_ID): Promise<BattleMapRecord[]> {
   const result = await database().query<MapRow>("SELECT * FROM maps WHERE adventure_id=$1 ORDER BY sort_order, created_at, id", [adventureId]);
@@ -61,4 +62,11 @@ export async function reorderMaps(adventureId: string, ids: string[]): Promise<v
     await client.query("COMMIT");
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
+}
+
+export async function saveMapGrid(id: string, adventureId: string, grid: GridSettings, version: number): Promise<{ kind: "saved"; map: BattleMapRecord } | { kind: "conflict" | "missing" }> {
+  const result = await database().query<MapRow>("UPDATE maps SET grid=$3::jsonb, grid_version=grid_version+1 WHERE id=$1 AND adventure_id=$2 AND grid_version=$4 RETURNING *", [id, adventureId, JSON.stringify(grid), version]);
+  if (result.rows[0]) return { kind: "saved", map: toMap(result.rows[0]) };
+  const exists = await database().query("SELECT id FROM maps WHERE id=$1 AND adventure_id=$2", [id, adventureId]);
+  return { kind: exists.rowCount ? "conflict" : "missing" };
 }

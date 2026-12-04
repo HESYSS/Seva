@@ -1,7 +1,8 @@
 import type { BattleState, JournalEntry, StatusEffect, TokenStats } from "./types";
+import type { GridSettings } from "./grid";
 
 export type MapVisibility = "gm" | "players";
-export type BattleMapRecord = { id: string; name: string; width: number; height: number; createdAt: string; adventureId?: string; archived?: boolean; sortOrder?: number };
+export type BattleMapRecord = { id: string; name: string; width: number; height: number; createdAt: string; adventureId?: string; archived?: boolean; sortOrder?: number; grid?: GridSettings; gridVersion?: number };
 export type { StatusEffect } from "./types";
 export type { JournalEntry } from "./types";
 export type CombatantSnapshot = TokenStats;

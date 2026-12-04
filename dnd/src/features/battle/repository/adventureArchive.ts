@@ -28,7 +28,7 @@ export async function exportAdventure(id: string): Promise<Buffer> {
     const entries = (await client.query("SELECT id,data,source_json FROM library_entries WHERE adventure_id=$1 ORDER BY created_at,id", [id])).rows;
     const scenes = (await client.query("SELECT s.* FROM battle_scenes s JOIN maps m ON m.id=s.map_id WHERE m.adventure_id=$1", [id])).rows;
     const archive: AdventureArchive = { format: "dnd-adventure", version: 1, adventure,
-      maps: maps.map(map => ({ id: map.id, name: map.name, width: map.width, height: map.height, archived: map.archived, sortOrder: map.sort_order,
+      maps: maps.map(map => ({ id: map.id, name: map.name, width: map.width, height: map.height, archived: map.archived, sortOrder: map.sort_order, grid: map.grid ?? undefined,
         images: images.filter(image => image.map_id === map.id).map(image => ({ variant: image.variant, mimeType: image.mime_type, base64: image.bytes.toString("base64") })) })),
       portraits: portraits.map(portrait => ({ id: portrait.id, base64: portrait.bytes.toString("base64") })),
       library: entries.map(entry => ({ id: entry.id, data: entry.data, source: entry.source_json })),
@@ -77,7 +77,7 @@ export async function restoreAdventure(original: AdventureArchive): Promise<Adve
     await client.query("BEGIN");
     const inserted = await client.query("INSERT INTO adventures(id,name) VALUES($1,$2) RETURNING created_at", [id, name]);
     for (const map of archive.maps) {
-      await client.query("INSERT INTO maps(id,adventure_id,name,width,height,archived,sort_order) VALUES($1,$2,$3,$4,$5,$6,$7)", [map.id, id, map.name, map.width, map.height, map.archived, map.sortOrder]);
+      await client.query("INSERT INTO maps(id,adventure_id,name,width,height,archived,sort_order,grid) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb)", [map.id, id, map.name, map.width, map.height, map.archived, map.sortOrder, map.grid ? JSON.stringify(map.grid) : null]);
       for (const image of map.images) {
         const bytes = Buffer.from(image.base64, "base64"), hash = createHash("sha256").update(bytes).digest("hex");
         await client.query("INSERT INTO map_images(map_id,variant,mime_type,sha256,bytes) VALUES($1,$2,$3,$4,$5)", [map.id, image.variant, image.mimeType, hash, bytes]);
