@@ -19,6 +19,29 @@ test("приключение создаётся, переименовывает�
   await page.screenshot({ path: "test-results/adventures.png", fullPage: true });
 });
 
+test("герой редактируется отдельно от боя и группа не дублируется", async ({ page, request }) => {
+  const adventure = await (await request.post("/api/adventures", { data: { name: `Герои QA ${Date.now()}` } })).json();
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Приключение", exact: true }).selectOption(adventure.id);
+  const heroes = page.getByRole("region", { name: "Герои приключения", exact: true });
+  await heroes.getByRole("button", { name: "Создать героя", exact: true }).click();
+  await heroes.getByLabel("Имя героя").fill("Лина");
+  await heroes.getByLabel("Исходный HP").fill("24");
+  await heroes.getByRole("button", { name: "Сохранить героя" }).click();
+  await heroes.getByRole("button", { name: "Добавить группу", exact: true }).click();
+  await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(1);
+  await heroes.getByRole("button", { name: "Добавить группу", exact: true }).click();
+  await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(1);
+  await heroes.getByRole("button", { name: "Изменить: Лина", exact: true }).click();
+  await heroes.getByLabel("Исходный HP").fill("30");
+  await heroes.getByRole("button", { name: "Сохранить героя" }).click();
+  await page.getByLabel("Очередь ходов").getByRole("button").click();
+  await expect(page.getByText("HP 24/24", { exact: true })).toBeVisible();
+  const entries = await (await request.get(`/api/adventures/${adventure.id}/library`)).json();
+  expect(entries[0].hp).toBe(30);
+  await page.screenshot({ path: "test-results/hero-library.png", fullPage: true });
+});
+
 test("переключение карт сохраняет разные бои и останавливается при ошибке", async ({ page, request }) => {
   const adventure = await (await request.post("/api/adventures", { data: { name: `Бои QA ${Date.now()}` } })).json();
   const image = await readFile("public/maps/battle.jpg");
