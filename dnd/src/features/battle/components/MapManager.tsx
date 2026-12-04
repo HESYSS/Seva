@@ -7,6 +7,7 @@ import { initialBattleState } from "../domain/reducer";
 import { DEFAULT_ADVENTURE_ID, type Adventure } from "../domain/adventure";
 import { AdventureControls } from "./AdventureControls";
 import { MapLibrary } from "./MapLibrary";
+import { AdventureBackup } from "./AdventureBackup";
 
 const inputClass = "mt-1 w-full rounded bg-neutral-800 p-2 text-neutral-100";
 export function battleSnapshot(state: BattleState) {
@@ -156,8 +157,20 @@ export function MapManager({ onMapChange, onAdventureChange, onBusyChange }: {
   async function reorder(ids: string[]) {
     await run(async () => { setMaps(await fetch("/api/maps", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adventureId, ids }) }).then(responseData<BattleMapRecord[]>)); });
   }
+  async function exportCurrent() {
+    await run(async () => {
+      await persist();
+      const response = await fetch(`/api/adventures/${adventureId}/export`);
+      if (!response.ok) { await responseData(response); return; }
+      const url = URL.createObjectURL(await response.blob()), link = document.createElement("a");
+      link.href = url; link.download = `adventure-${adventureId}.dnd.json.gz`; document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice("Резервная копия скачана.");
+    });
+  }
   return <>
     <AdventureControls adventures={adventures} selectedId={adventureId} busy={busy || loading || !ready} onSelect={id => void switchTo(id)} onCreate={createAdventure} onUpdate={updateAdventure} />
+    {ready && <AdventureBackup busy={busy} onExport={exportCurrent} onRestored={adventure => setAdventures(items => [...items, adventure])} />}
     <section className="border-t border-neutral-700 pt-3" aria-label="Карты"><details className="text-sm">
       <summary className="cursor-pointer rounded py-1 font-semibold">Карты<span className="ml-1 font-normal text-neutral-400">{loading ? "· загрузка" : scene ? `· ${maps.find(map => map.id === scene.mapId)?.name ?? scene.name}` : ""}</span>
         {ready && <span className={`ml-2 text-xs ${error ? "text-red-400" : busy || dirty ? "text-amber-300" : "text-green-400"}`} role="status" aria-label={saveLabel} title={saveLabel}>●</span>}

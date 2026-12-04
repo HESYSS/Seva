@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
+import { libraryToken } from "../../src/features/battle/domain/library";
 
 test("приключение создаётся, переименовывается и архивируется", async ({ page }) => {
   await page.goto("/");
@@ -17,6 +19,54 @@ test("приключение создаётся, переименовывает�
   await section.getByRole("button", { name: "Архивировать приключение", exact: true }).click();
   await expect(section.getByRole("button", { name: "Вернуть из архива", exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/adventures.png", fullPage: true });
+});
+
+test("резервная копия восстанавливает карты портреты JSON и бой с новыми связями", async ({ page, request }) => {
+  const adventure = await (await request.post("/api/adventures", { data: { name: `Архив QA ${Date.now()}` } })).json();
+  const image = await readFile("public/maps/battle.jpg");
+  const map = await (await request.post("/api/maps", { multipart: { name: "Башня", adventureId: adventure.id, image: { name: "map.jpg", mimeType: "image/jpeg", buffer: image } } })).json();
+  const portrait = await (await request.post(`/api/adventures/${adventure.id}/portraits`, { multipart: { image: { name: "portrait.jpg", mimeType: "image/jpeg", buffer: image }, x: "0.5", y: "0.5", zoom: "2" } })).json();
+  const hero = await (await request.post(`/api/adventures/${adventure.id}/library`, { data: { kind: "hero", name: "Лина", hp: 24, initiative: 15, armorClass: 16, resistances: ["холод"], color: "#22c55e", image: portrait.image } })).json();
+  const source = JSON.parse(await readFile("jsonDocument/Goblin.json", "utf8"));
+  await request.post(`/api/adventures/${adventure.id}/imports`, { data: { items: [{ fileName: "Goblin.json", source, mode: "copy" }] } });
+  const scene = await (await request.get(`/api/maps/${map.id}/scene?adventureId=${adventure.id}`)).json();
+  const token = { ...libraryToken(hero, 0), hp: 12, effects: [{ id: crypto.randomUUID(), name: "Метка", remainingRounds: 2 }], visibleToPlayers: true };
+  const saved = await request.put(`/api/scenes/${scene.id}`, { data: { ...scene, tokens: [token], round: 3, selectedTokenId: token.id, turnTokenId: token.id,
+    journal: [{ id: crypto.randomUUID(), at: new Date().toISOString(), round: 3, type: "damage", text: "Лина: урон 12", tokenId: token.id }] } });
+  expect(saved.ok()).toBe(true);
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Приключение", exact: true }).selectOption(adventure.id);
+  await page.getByText("Резервная копия", { exact: true }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Скачать приключение", exact: true }).click();
+  const download = await downloadPromise;
+  const archive = await readFile((await download.path())!);
+  const before = JSON.parse(gunzipSync(archive).toString("utf8"));
+  expect(before.library.find((entry: { data: { kind: string } }) => entry.data.kind === "monster").source).toEqual(source);
+  await page.getByLabel("Архив приключения", { exact: true }).setInputFiles({ name: "backup.dnd.json.gz", mimeType: "application/gzip", buffer: archive });
+  await page.getByRole("button", { name: "Проверить архив", exact: true }).click();
+  await expect(page.getByText("Героев: 1 · существ: 1 · портретов: 1", { exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/archive-preview.png", fullPage: true });
+  await page.getByRole("button", { name: "Восстановить как новое приключение", exact: true }).click();
+  const selector = page.getByRole("combobox", { name: "Приключение", exact: true });
+  await expect(selector).toContainText(`${adventure.name} (копия)`);
+  await selector.selectOption({ label: `${adventure.name} (копия)` });
+  await expect.poll(() => selector.inputValue()).not.toBe(adventure.id);
+  await expect(page.getByText("HP 12/24", { exact: true })).toBeVisible();
+  await expect(page.getByText("Раунд 3", { exact: true })).toBeVisible();
+  const newId = await selector.inputValue();
+  expect(newId).not.toBe(adventure.id);
+  const newArchive = JSON.parse(gunzipSync(await (await request.get(`/api/adventures/${newId}/export`)).body()).toString("utf8"));
+  expect(newArchive.maps[0].id).not.toBe(map.id);
+  expect(newArchive.maps[0].images).toEqual(before.maps[0].images);
+  expect(newArchive.portraits[0].base64).toBe(before.portraits[0].base64);
+  expect(newArchive.library.find((entry: { data: { kind: string } }) => entry.data.kind === "monster").source).toEqual(source);
+  const newHero = newArchive.library.find((entry: { data: { kind: string } }) => entry.data.kind === "hero");
+  expect(newArchive.scenes[0].tokens[0].stats.sourceKey).toBe(`library:${newHero.id}`);
+  expect(newArchive.scenes[0].tokens[0].image).toBe(newHero.data.image);
+  expect(newArchive.scenes[0].journal[0].tokenId).toBe(newArchive.scenes[0].tokens[0].id);
+  const bad = await request.post("/api/adventures/import", { multipart: { archive: { name: "bad.gz", mimeType: "application/gzip", buffer: Buffer.from("bad") }, confirm: "1" } });
+  expect(bad.status()).toBe(400);
 });
 
 test("JSON импорт показывает ошибки и обрабатывает дубликаты без изменения жетонов", async ({ page, request }) => {
