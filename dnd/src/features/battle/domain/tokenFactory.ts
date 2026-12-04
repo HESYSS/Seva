@@ -9,6 +9,27 @@ export const tokenKinds: { kind: TokenKind; label: string }[] = [
   { kind: "rhombus", label: "Ромб" },
 ];
 const colors = ["#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7"];
+export function uniqueTokenColor(usedColors: readonly string[], preferred?: string): string {
+  const used = new Set(usedColors.map(color => color.toLowerCase()));
+  for (const color of [preferred, ...colors]) if (color && !used.has(color.toLowerCase())) return color;
+  // Continue around the colour wheel after the familiar palette is occupied.
+  for (let index = 0; ; index++) {
+    const hue = index * 137.508 % 360;
+    const channel = (offset: number) => {
+      const position = (offset + hue / 30) % 12;
+      return Math.round(255 * (0.6 - 0.28 * Math.max(-1, Math.min(position - 3, 9 - position, 1)))).toString(16).padStart(2, "0");
+    };
+    const color = `#${channel(0)}${channel(8)}${channel(4)}`;
+    if (!used.has(color)) return color;
+  }
+}
+export function distinctTokenColors<T extends Token>(tokens: readonly T[]): T[] {
+  const used: string[] = [];
+  return tokens.map(token => {
+    const color = uniqueTokenColor(used, token.color); used.push(color);
+    return color === token.color ? token : { ...token, color };
+  });
+}
 export type TokenInput = { kind: TokenKind; hpInput: string; initiativeInput: string; index: number; label?: string; image?: string; random?: () => number };
 export type MonsterTokenInput = { key?: string; name: string; hp: number; hpFormula?: string; initiativeModifier: number; armorClass?: number | null; resistances?: string[]; image?: string };
 

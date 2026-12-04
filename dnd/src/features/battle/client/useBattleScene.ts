@@ -5,6 +5,7 @@ import type { BattleMapRecord, BattleScene } from "../domain/scene";
 import type { Adventure } from "../domain/adventure";
 import type { LibraryEntry } from "../domain/library";
 import { battleSnapshot, stableJson } from "../domain/sceneSnapshot";
+import { distinctTokenColors } from "../domain/tokenFactory";
 import { responseData } from "./http";
 import { writeStoredString } from "../../workspace/browserState";
 export function useBattleScene(adventureId: string, mapId: string) {
@@ -23,7 +24,7 @@ export function useBattleScene(adventureId: string, mapId: string) {
       if (!chosen || !available.some(map => map.id === mapId) || loaded.mapId !== mapId) throw new Error("Карта не найдена в этом приключении");
       if (cancelled) return;
       sceneRef.current = loaded; setScene(loaded); setMaps(available); setAdventure(chosen); setEntries(library);
-      dispatch({ type: "hydrate", state: battleSnapshot(loaded) });
+      dispatch({ type: "hydrate", state: { ...battleSnapshot(loaded), tokens: distinctTokenColors(loaded.tokens) } });
       writeStoredString("battle-selection", JSON.stringify({ adventureId, mapId })); writeStoredString(`battle-map:${adventureId}`, mapId);
     } catch (reason) { if (!cancelled) setError(`Сцена недоступна: ${reason instanceof Error ? reason.message : "проверьте PostgreSQL"}`); }
     finally { if (!cancelled) setLoading(false); }

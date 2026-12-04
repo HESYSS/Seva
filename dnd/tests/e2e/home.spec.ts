@@ -28,6 +28,45 @@ test("ошибка загрузки базы оставляет понятное
   await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(1);
 });
 
+test("одно кольцо показывает HP и сохраняет индивидуальный цвет жетона", async ({ page }) => {
+  const firstId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", secondId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const base = { kind: "monster", x: 540, y: 400, hp: 10, maxHp: 10, initiative: 10, color: "#ef4444", image: "/monster-fallback.svg", createdAt: 1,
+    effects: [], stats: { armorClass: 12, resistances: [] }, visibleToPlayers: true };
+  await page.route("**/api/maps/11111111-1111-4111-8111-111111111111/scene?*", route => route.fulfill({ json: {
+    id: "22222222-2222-4222-8222-222222222222", mapId: "11111111-1111-4111-8111-111111111111", name: "Гринест", round: 1, version: 0,
+    tokens: [{ ...base, id: firstId, label: "Гоблин" }, { ...base, id: secondId, label: "Кобольд", x: 610, createdAt: 2 }],
+    selectedTokenId: null, turnTokenId: null, viewport: { scale: 1, offsetX: 0, offsetY: 0 }, journal: [], updatedAt: "2026-01-01T00:00:00.000Z",
+  } }));
+  await goBattle(page);
+  const tokens = page.getByLabel("Поле боя").getByRole("button");
+  await expect(tokens).toHaveCount(2);
+  const colours = () => tokens.evaluateAll(elements => elements.map(element => (element as HTMLElement).style.getPropertyValue("--token-color")));
+  expect(new Set(await colours()).size).toBe(2);
+  await page.getByRole("complementary", { name: "Монстры", exact: true }).getByRole("button", { name: /Гоблин \[Goblin\]/ }).click();
+  await expect(tokens).toHaveCount(3);
+  expect(new Set(await colours()).size).toBe(3);
+  await tokens.nth(2).click();
+  await page.getByRole("button", { name: "Удалить токен" }).click();
+  const first = page.getByLabel("Поле боя").getByRole("button", { name: /Гоблин aaaaaa/ });
+  const before = await colours();
+  await first.click();
+  await page.getByRole("button", { name: "Нанести урон" }).click();
+  await page.getByRole("spinbutton", { name: "Урон", exact: true }).fill("3");
+  await page.getByRole("button", { name: "Применить", exact: true }).click();
+  await page.getByRole("button", { name: "Закончить ход" }).click();
+  expect(await colours()).toEqual(before);
+  await expect(first).toHaveCSS("border-top-width", "0px");
+  expect(await first.evaluate(element => getComputedStyle(element, "::before").inset)).toBe("-2px");
+  expect(await first.evaluate(element => getComputedStyle(element, "::after").borderRadius)).toBe("0px");
+  await expect(first.locator('[class*="turnMarker"]')).toBeVisible();
+  await expect(first).toHaveAttribute("style", /--health-progress: 70%/);
+  await page.getByLabel("Поле боя").hover({ position: { x: 560, y: 400 } });
+  await page.keyboard.down("z");
+  for (let index = 0; index < 14; index++) await page.mouse.wheel(0, -120);
+  await page.keyboard.up("z");
+  await page.screenshot({ path: "test-results/token-single-ring.png", clip: { x: 430, y: 300, width: 500, height: 280 } });
+});
+
 test("каркас карты открывается", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

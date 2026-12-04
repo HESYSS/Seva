@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useBattle } from "./BattleProvider";
 import { orderedTokens } from "../domain/initiative";
-import { createToken } from "../domain/tokenFactory";
+import { createToken, uniqueTokenColor } from "../domain/tokenFactory";
 import type { Token, TokenKind } from "../domain/types";
 import { screenToWorld, zoomAt } from "../domain/viewport";
 import styles from "./BattleMap.module.css";
@@ -98,17 +98,20 @@ export function BattleMap({ initialAdventureId = DEFAULT_ADVENTURE_ID, initialMa
   function add(kind: TokenKind) {
     try {
       const token = createToken({ kind, hpInput, initiativeInput, index: state.tokens.length });
+      token.color = uniqueTokenColor(state.tokens.map(token => token.color), token.color);
       dispatch({ type: "add", token: placeAtMapCenter(token) }); setError("");
     } catch (e) { setError(e instanceof Error ? e.message : "Ошибка добавления"); }
   }
   function addLibraryEntry(entry: LibraryEntry) {
     if (entry.kind === "hero" && !missingHeroes([entry], state.tokens).length) { setError("Этот герой уже находится на карте."); return; }
-    dispatch({ type: "add", token: placeAtMapCenter(libraryToken(entry, state.tokens.length)) }); setError("");
+    dispatch({ type: "add", token: placeAtMapCenter(libraryToken(entry, state.tokens.length, state.tokens)) }); setError("");
   }
   function addGroup(entries: LibraryEntry[]) {
     const pending = missingHeroes(entries, state.tokens);
+    const placed = [...state.tokens];
     pending.forEach((entry, index) => {
-      const token = placeAtMapCenter(libraryToken(entry, state.tokens.length + index));
+      const token = placeAtMapCenter(libraryToken(entry, state.tokens.length + index, placed));
+      placed.push(token);
       dispatch({ type: "add", token: { ...token, x: token.x + index * 40 } });
     });
     setError(pending.length ? "" : "Все герои группы уже на карте.");
@@ -128,6 +131,7 @@ export function BattleMap({ initialAdventureId = DEFAULT_ADVENTURE_ID, initialMa
           aria-pressed={selected?.id === token.id}
           onPointerDown={e => { if (spaceDown) return; const rect = e.currentTarget.parentElement!.parentElement!.getBoundingClientRect(); const world = screenToWorld(state.viewport, e.clientX - rect.left, e.clientY - rect.top); drag.current = { id: token.id, offsetX: world.x - token.x, offsetY: world.y - token.y }; e.currentTarget.setPointerCapture(e.pointerId); selectToken(token.id); }}
           onPointerUp={() => { drag.current = null; }} onClick={() => selectToken(token.id)}>
+          {state.turnTokenId === token.id && <span className={styles.turnMarker} aria-hidden="true" />}
           {!!token.effects?.length && <span className={styles.statusBadges} aria-hidden="true">
             {token.effects.slice(0, 3).map(effect => <span key={effect.id} title={`${effect.name}: ${effect.remainingRounds ?? "без срока"}`}>
               {effect.remainingRounds ?? "∞"}
