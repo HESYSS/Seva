@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Adventure } from "../domain/adventure";
 import { responseData } from "./MapManager";
 type Summary = { name: string; maps: number; heroes: number; monsters: number; portraits: number; scenes: number };
-export function AdventureBackup({ busy, onExport, onRestored }: { busy: boolean; onExport: () => Promise<void>; onRestored: (adventure: Adventure) => void }) {
+export function AdventureBackup({ busy, onExport, onRestored, expanded = false }: { busy: boolean; onExport?: () => Promise<void>; onRestored: (adventure: Adventure) => void; expanded?: boolean }) {
   const [file, setFile] = useState<File | null>(null), [summary, setSummary] = useState<Summary | null>(null);
   const [working, setWorking] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   async function send(confirm: boolean) {
@@ -17,10 +17,10 @@ export function AdventureBackup({ busy, onExport, onRestored }: { busy: boolean;
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Ошибка восстановления"); }
     finally { setWorking(false); }
   }
-  return <details className="border-t border-neutral-700 pt-2 text-sm"><summary className="cursor-pointer py-1">Резервная копия</summary>
+  return <details open={expanded || undefined} className="border-t border-neutral-700 pt-2 text-sm"><summary className="cursor-pointer py-1">Резервная копия</summary>
     <fieldset disabled={busy || working} className="mt-2 space-y-2">
-      <button className="w-full rounded bg-neutral-700 p-2 disabled:opacity-40" onClick={() => void onExport()}>Скачать приключение</button>
-      <p className="text-xs text-neutral-400">Бой сохранится перед скачиванием. Архив содержит карты, портреты, библиотеки и сцены.</p>
+      {onExport && <button className="w-full rounded bg-neutral-700 p-2 disabled:opacity-40" onClick={() => void onExport()}>Скачать приключение</button>}
+      <p className="text-xs text-neutral-400">Архив содержит карты, портреты, библиотеки и сцены. Восстановление создаёт новое приключение.</p>
       <label className="block">Архив приключения<input className="mt-1 w-full text-xs" type="file" accept=".gz,application/gzip" onChange={event => {
         const chosen = event.target.files?.[0] ?? null; setSummary(null); setError(""); setNotice("");
         if (chosen && chosen.size > 50 * 1024 * 1024) { setFile(null); setError("Архив больше 50 МБ"); } else setFile(chosen);

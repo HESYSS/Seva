@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SettingsProvider } from "@/features/workspace/SettingsProvider";
 
 export const metadata: Metadata = {
   title: "Карта боя D&D",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ru"><body>{children}</body></html>;
+  return <html lang="ru"><body><SettingsProvider>{children}</SettingsProvider></body></html>;
 }

@@ -27,6 +27,27 @@ test("общая библиотека создаёт героя и добавл�
   await page.screenshot({ path: "test-results/shared-library.png", fullPage: true });
 });
 
+test("единое окно настроек сохраняет общие параметры и настройки приключения", async ({ page, request }) => {
+  const adventure = await (await request.post("/api/adventures", { data: { name: `Настройки ${Date.now()}` } })).json();
+  await page.goto(`/adventures?adventure=${adventure.id}`);
+  await page.getByRole("button", { name: "Настройки приключения", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Настройки", exact: true });
+  await settings.getByLabel("Название приключения").fill(`${adventure.name} новое`);
+  await settings.getByRole("button", { name: "Сохранить приключение" }).click();
+  await expect(page.getByRole("heading", { name: `${adventure.name} новое`, exact: true })).toBeVisible();
+  await settings.getByRole("button", { name: "Общие", exact: true }).click();
+  await settings.getByRole("checkbox", { name: "Показывать сетку" }).uncheck();
+  await page.screenshot({ path: "test-results/shared-settings.png", fullPage: true });
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Библиотека", exact: true }).click();
+  await expect(page).toHaveURL(/\/library$/);
+  await page.getByRole("button", { name: "Настройки", exact: true }).click();
+  await expect(settings.getByRole("checkbox", { name: "Показывать сетку" })).not.toBeChecked();
+  await expect(settings.getByRole("button", { name: "Приключение", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Настройки", exact: true })).toBeFocused();
+});
+
 test("страница приключений создаёт карту и открывает её по прямой ссылке", async ({ page }) => {
   const name = `История ${Date.now()}`;
   await page.goto("/adventures");

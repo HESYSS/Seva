@@ -8,6 +8,7 @@ import { AdventureMaps, battleHref } from "./AdventureMaps";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icon";
 import { useStoredString } from "./browserState";
+import { useSettings, useSettingsScope } from "./SettingsProvider";
 
 export function ContinueButton({ adventureId }: { adventureId?: string }) {
   const rawSelection = useStoredString("battle-selection"), rememberedMap = useStoredString(`battle-map:${adventureId ?? ""}`);
@@ -25,12 +26,14 @@ export function AdventuresWorkspace({ adventureId }: { adventureId?: string }) {
   const [query, setQuery] = useState(""), [archived, setArchived] = useState(false), [create, setCreate] = useState(false), [name, setName] = useState(""), [busy, setBusy] = useState(false), [tab, setTab] = useState<"maps" | "library">("maps");
   useEffect(() => { let cancelled = false; fetch("/api/adventures").then(responseData<Adventure[]>).then(items => { if (!cancelled) setAdventures(items); }).catch(() => { if (!cancelled) setError("Приключения недоступны. Проверьте подключение к базе."); }).finally(() => { if (!cancelled) setLoading(false); }); return () => { cancelled = true; }; }, []);
   const selected = adventures.find(item => item.id === adventureId);
+  const { openSettings } = useSettings();
+  useSettingsScope({ adventure: selected, onAdventureSaved: saved => setAdventures(items => items.map(item => item.id === saved.id ? saved : item)), onRestored: saved => setAdventures(items => [...items, saved]) });
   const visible = adventures.filter(item => item.archived === archived && item.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
   if (loading) return <p role="status" className="empty-state">Загрузка приключений…</p>;
   if (error) return <p role="alert" className="error-message">{error}</p>;
   if (adventureId && !selected) return <div className="empty-state"><h1>Приключение не найдено</h1><Link className="secondary-button" href="/adventures">К списку приключений</Link></div>;
   return <>
-    {selected ? <><Link className="breadcrumb" href="/adventures"><Icon name="back" />Все приключения</Link><div className="page-heading"><div><p className="eyebrow">{selected.archived ? "Архив приключений" : "Подготовка к игре"}</p><h1>{selected.name}</h1></div><ContinueButton adventureId={selected.id} /></div>
+    {selected ? <><Link className="breadcrumb" href="/adventures"><Icon name="back" />Все приключения</Link><div className="page-heading"><div><p className="eyebrow">{selected.archived ? "Архив приключений" : "Подготовка к игре"}</p><h1>{selected.name}</h1></div><div className="toolbar-actions"><ContinueButton adventureId={selected.id} /><button className="secondary-button" onClick={() => openSettings({ initialTab: "adventure" })}><Icon name="settings" />Настройки приключения</button></div></div>
       <div className="section-navigation"><button aria-pressed={tab === "maps"} onClick={() => setTab("maps")}><Icon name="map" />Карты</button><button aria-pressed={tab === "library"} onClick={() => setTab("library")}><Icon name="hero" />Герои и существа</button></div>
       {tab === "maps" ? <AdventureMaps adventureId={selected.id} /> : <><p className="muted mb-6">Записи этого приключения независимы от общей библиотеки. <Link className="text-button" href="/library">Добавить из общей библиотеки →</Link></p><LibraryCatalog key={selected.id} adventureId={selected.id} /></>}
     </> : <><div className="page-heading"><div><p className="eyebrow">Ваши истории</p><h1>Приключения</h1><p className="muted">Подготовьте следующую сцену или вернитесь к прерванному бою.</p></div><div className="toolbar-actions"><ContinueButton /><button className="primary-button" onClick={() => setCreate(true)}><Icon name="plus" />Создать приключение</button></div></div>
