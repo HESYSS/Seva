@@ -64,7 +64,7 @@ export function BattleMap({ initialAdventureId = DEFAULT_ADVENTURE_ID, initialMa
   useEffect(() => {
     const rail = initiativeRail.current;
     const active = rail?.querySelector<HTMLElement>('[data-active="true"]');
-    if (rail && active) rail.scrollTo({ left: active.offsetLeft - rail.clientWidth / 2 + active.clientWidth / 2, behavior: "smooth" });
+    if (rail && active) rail.scrollTo({ left: active.offsetLeft - rail.clientWidth / 2 + active.clientWidth / 2, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [state.turnTokenId]);
   useEffect(() => {
     function editable(target: EventTarget | null) { return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)); }
@@ -139,7 +139,7 @@ export function BattleMap({ initialAdventureId = DEFAULT_ADVENTURE_ID, initialMa
       {selected && <TokenActions key={selected.id} token={selected} viewport={state.viewport} leftInset={!compact && leftOpen ? 380 : 76} rightInset={!compact && rightOpen ? 308 : 8} onApply={(mode, amount) => dispatch({ type: mode, id: selected.id, amount })} />}
       {ordered.length > 0 && <div className={styles.initiativeDock} style={{ left: leftOpen ? 380 : 76, right: rightOpen ? 308 : 64 }}><div ref={initiativeRail} className={styles.initiativeRail} aria-label="Очередь ходов"><ol className={styles.initiativeList}>{ordered.map(token => <li key={token.id}><button className={styles.initiativePortrait} data-active={state.turnTokenId === token.id} aria-pressed={selected?.id === token.id} aria-label={`${labels.get(token.id)}, инициатива ${token.initiative}, жетон ${token.id.slice(0, 6)}`} title={`${labels.get(token.id)} · ${token.initiative}`} style={{ backgroundColor: token.color, backgroundImage: token.image ? `url(${token.image})` : undefined }} onClick={() => selectToken(token.id)} /></li>)}</ol></div></div>}
     </main>
-    <Sidebar side="right" open={rightOpen} onToggle={toggleRight} footer={<>{preferences.hints && <p className="mb-3 text-xs leading-5 text-neutral-400">Z + колесо — масштаб к курсору<br />Пробел + перетаскивание — двигать карту<br />0 — сбросить вид</p>}<p className="mb-2 text-sm text-neutral-300">Раунд {state.round}</p><button className="w-full rounded bg-blue-700 p-3 font-semibold disabled:opacity-50" disabled={!ordered.length} onClick={() => dispatch({ type: "next-turn" })}>Закончить ход</button></>}>
+    <Sidebar side="right" open={rightOpen} onToggle={toggleRight} footer={<>{preferences.hints && <p className="mb-3 text-xs leading-5 text-neutral-400">Z + колесо — масштаб к курсору<br />Пробел + перетаскивание — двигать карту<br />0 — сбросить вид</p>}<p className="mb-2 text-sm text-neutral-300">Раунд {state.round}</p><button className="battle-end-turn w-full rounded p-3 font-semibold disabled:opacity-50" disabled={!ordered.length} onClick={() => dispatch({ type: "next-turn" })}>Закончить ход</button></>}>
       <div className="mt-4 space-y-3"><div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Панель боя</h2><button className="rounded border border-neutral-600 px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-blue-400" onClick={() => setJournalOpen(true)}>Журнал</button></div>
         {selected && <TokenInspector key={selected.id} token={selected} dispatch={dispatch} />}
         {!selected && <p className="text-sm text-neutral-400">Выберите жетон на карте или в очереди ходов.</p>}</div>

@@ -28,6 +28,39 @@ test("общая библиотека создаёт героя и добавл�
   await page.screenshot({ path: "test-results/shared-library.png", fullPage: true });
 });
 
+test("библиотека и настройки помещаются на узком экране", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/library");
+  await page.getByRole("button", { name: "Создать героя", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Редактор героя" });
+  await editor.getByLabel("Файл портрета").setInputFiles("public/maps/battle.jpg");
+  await editor.getByRole("img", { name: "Предпросмотр портрета" }).scrollIntoViewIfNeeded();
+  expect(await editor.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await page.screenshot({ path: "test-results/workspace-mobile-editor.png" });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Настройки", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Настройки", exact: true });
+  expect(await settings.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await page.screenshot({ path: "test-results/workspace-mobile-settings.png" });
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("на телефоне и планшете боевые вкладки не перекрывают правую панель", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/adventures/33333333-3333-4333-8333-333333333333/maps/11111111-1111-4111-8111-111111111111");
+  await page.getByRole("button", { name: "Монстры", exact: true }).click();
+  await expect(page.getByRole("complementary", { name: "Монстры", exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/battle-tabs-mobile.png" });
+  await page.getByRole("button", { name: "Показать панель боя", exact: true }).click();
+  await expect(page.getByRole("complementary", { name: "Монстры", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Скрыть панель боя", exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.getByRole("button", { name: "Герои", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Показать панель боя", exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/battle-tabs-tablet.png" });
+});
+
 test("история браузера сохраняет бой и отменяет выход при отказе записи", async ({ page, request }) => {
   const adventure = await (await request.post("/api/adventures", { data: { name: `История браузера ${Date.now()}` } })).json();
   const image = await readFile("public/maps/battle.jpg");

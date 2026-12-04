@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root { color-scheme: dark; }
-body { margin: 0; }
+body { margin: 0; font-family:Arial,sans-serif; }
 button:focus-visible, input:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
 
 .workspace { min-height:100vh; background:#141719; color:#e9e9e6; font-family:Arial, sans-serif; --accent:#d9b879; --line:#343b3e; }
@@ -75,7 +75,7 @@ button:disabled { cursor:default; opacity:.45; }
 .dialog-actions .error-message { flex-basis:100%; }
 .map-grid,.adventure-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:22px; }
 .map-card,.adventure-card { overflow:hidden; border:1px solid #3b4448; border-radius:12px; background:#1e2427; }
-.map-cover { display:block; height:190px; background-size:cover; background-position:center; transition:filter .15s; }.map-cover:hover { filter:brightness(1.12); }
+.map-cover { display:block; position:relative; height:190px; background:#2c363a; transition:filter .15s; }.map-cover img { object-fit:cover; }.map-cover:hover { filter:brightness(1.12); }
 .map-card-body { padding:20px; }.map-card-body h3 { font:24px Georgia,serif; margin-bottom:18px; overflow-wrap:anywhere; }
 .map-card-actions { display:flex; flex-wrap:wrap; gap:7px; }.map-card-actions .primary-button { flex:1; white-space:nowrap; padding:10px; }
 .adventure-card { position:relative; padding:32px 24px 24px; min-height:250px; }.adventure-card h2 { font:28px Georgia,serif; margin:14px 0 32px; overflow-wrap:anywhere; }.adventure-card .eyebrow { margin-top:24px; }.adventure-card-emblem { width:46px; height:46px; display:grid; place-items:center; background:#37382c; border:1px solid #685f43; color:#dfc58e; border-radius:9px; }
@@ -96,6 +96,8 @@ button:disabled { cursor:default; opacity:.45; }
 .quick-figures { margin-top:22px; border-top:1px solid #ffffff25; padding-top:15px; font-size:12px; }.quick-figures summary { cursor:pointer; color:#c8b487; }.quick-fields { display:grid; gap:12px; margin-top:16px; }.quick-fields label,.tool-search { font-size:11px; color:#b5c0c3; }.quick-fields input,.tool-search input { display:block; width:100%; min-width:0; padding:10px; margin-top:6px; border:1px solid #ffffff25; border-radius:6px; background:#11191d; color:#fff; font-size:13px; }.tool-search { display:block; margin-bottom:16px; }.figure-buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:12px; }.figure-buttons button { padding:10px 4px; border:1px solid #ffffff25; border-radius:6px; background:#303a3e; font-size:11px; }
 .battle-map-choice { display:flex; align-items:center; gap:10px; border:1px solid #ffffff25; border-radius:8px; padding:8px; text-align:left; font-size:12px; background:#303a3e; }.battle-map-choice span:first-child { width:64px; height:46px; border-radius:4px; background-size:cover; background-position:center; flex-shrink:0; }.battle-map-choice[aria-pressed=true] { border-color:#d5b77e; opacity:1; }.save-dirty { color:#f2c56f; }.save-clean { color:#8dd3a6; }.tool-error { color:#ffb4a8; font-size:12px; line-height:1.5; margin-top:16px; }.battle-error-banner { position:absolute; z-index:25; left:76px; bottom:16px; max-width:min(500px,calc(100vw - 100px)); border:1px solid #d78371; border-radius:8px; padding:12px; background:#321c1b; color:#ffd0c5; font-size:12px; }
 .navigation-pending { position:fixed; z-index:1000; inset:0; display:grid; place-items:center; padding:24px; background:#0b1115cc; color:#eee0bf; font:15px Arial,sans-serif; text-align:center; }
+.battle-end-turn { min-height:46px; background:#d9b879; color:#211f18; font-size:13px; }.battle-end-turn:hover:not(:disabled) { background:#e9cd98; }aside[aria-label="Панель боя"] { font-size:13px; line-height:1.55; }aside[aria-label="Панель боя"] h2 { font:23px Georgia,serif; }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; scroll-behavior:auto !important; } }
 @media(max-width:900px) { .battle-tool-panel { top:76px; width:min(288px,calc(100vw - 140px)); }.battle-tool-rail { top:76px; }.battle-tool-panel > header { padding:14px 12px; }.battle-tool-content { padding:12px; }.battle-tool-panel header small { max-width:140px; } }
 @media(max-width:400px) { .map-grid,.adventure-grid { grid-template-columns:1fr; }.map-card-body { padding:16px; } }
 select:focus-visible,summary:focus-visible,a:focus-visible { outline:2px solid #e1be7a; outline-offset:3px; }
