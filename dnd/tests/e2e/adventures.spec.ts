@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 test("приключение создаётся, переименовывается и архивируется", async ({ page }) => {
   await page.goto("/");
@@ -16,6 +17,32 @@ test("приключение создаётся, переименовывает�
   await section.getByRole("button", { name: "Архивировать приключение", exact: true }).click();
   await expect(section.getByRole("button", { name: "Вернуть из архива", exact: true })).toBeVisible();
   await page.screenshot({ path: "test-results/adventures.png", fullPage: true });
+});
+
+test("переключение карт сохраняет разные бои и останавливается при ошибке", async ({ page, request }) => {
+  const adventure = await (await request.post("/api/adventures", { data: { name: `Бои QA ${Date.now()}` } })).json();
+  const image = await readFile("public/maps/battle.jpg");
+  const maps = [];
+  for (const name of ["Лес", "Пещера"]) maps.push(await (await request.post("/api/maps", { multipart: { name, adventureId: adventure.id, image: { name: "map.jpg", mimeType: "image/jpeg", buffer: image } } })).json());
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Приключение", exact: true }).selectOption(adventure.id);
+  const section = page.getByRole("region", { name: "Карты", exact: true });
+  await section.locator("summary").first().click();
+  await page.getByRole("button", { name: "+ Герой", exact: true }).click();
+  await section.getByRole("button", { name: "Пещера", exact: true }).click();
+  await expect(page.getByLabel("Очередь ходов")).toHaveCount(0);
+  await page.getByRole("button", { name: "+ Круг", exact: true }).click();
+  await section.getByRole("button", { name: "Лес", exact: true }).click();
+  await expect(page.getByLabel("Очередь ходов").getByRole("button")).toHaveAttribute("title", "Герой · 10");
+  await page.reload();
+  await expect(page.getByLabel("Очередь ходов").getByRole("button")).toHaveAttribute("title", "Герой · 10");
+  await section.locator("summary").first().click();
+  await page.route("**/api/scenes/*", async route => route.request().method() === "PUT" ? route.fulfill({ status: 503, json: { error: "Тестовая ошибка сохранения" } }) : route.continue());
+  await section.getByRole("button", { name: "Пещера", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Тестовая ошибка сохранения" })).toBeVisible();
+  await expect(page.getByLabel("Очередь ходов").getByRole("button")).toHaveAttribute("title", "Герой · 10");
+  const wrong = await request.get(`/api/maps/${maps[0].id}/scene?adventureId=33333333-3333-4333-8333-333333333333`);
+  expect(wrong.status()).toBe(404);
 });
 
 test("карты принадлежат приключению и имеют редактируемое название и архив", async ({ page, request }) => {

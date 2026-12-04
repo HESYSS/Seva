@@ -13,6 +13,7 @@ import { DEFAULT_MAP_ID } from "../domain/defaultIds";
 import { TokenActions } from "./TokenActions";
 import { TokenInspector } from "./TokenInspector";
 import { JournalPanel } from "./JournalPanel";
+import { DEFAULT_ADVENTURE_ID } from "../domain/adventure";
 
 const compactQuery = "(max-width: 700px)";
 function subscribeToLayout(onChange: () => void) {
@@ -40,6 +41,8 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
   const rightOpen = rightOverride ?? !compact;
   const [hpInput, setHpInput] = useState("10"), [initiativeInput, setInitiativeInput] = useState("10"), [error, setError] = useState("");
   const [mapId, setMapId] = useState(DEFAULT_MAP_ID);
+  const [adventureId, setAdventureId] = useState(DEFAULT_ADVENTURE_ID);
+  const [transitioning, setTransitioning] = useState(true);
   const [journalOpen, setJournalOpen] = useState(false);
   const closeJournal = useCallback(() => setJournalOpen(false), []);
   const [zoomDown, setZoomDown] = useState(false), [spaceDown, setSpaceDown] = useState(false);
@@ -57,6 +60,7 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
   useEffect(() => {
     function editable(target: EventTarget | null) { return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)); }
     function down(event: KeyboardEvent) {
+      if (transitioning) return;
       if (editable(event.target)) return;
       if (event.code === "Space") { event.preventDefault(); setSpaceDown(true); }
       if (event.code === "KeyZ") { event.preventDefault(); setZoomDown(true); }
@@ -71,7 +75,7 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
     window.addEventListener("keydown", down); window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur); };
-  }, [dispatch, state.viewport]);
+  }, [dispatch, state.viewport, transitioning]);
   function placeAtMapCenter(token: ReturnType<typeof createToken>) {
     const center = screenToWorld(state.viewport, window.innerWidth / 2, window.innerHeight / 2);
     const index = state.tokens.length;
@@ -97,9 +101,9 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
       setError("");
     } catch (e) { setError(e instanceof Error ? e.message : "Ошибка добавления монстра"); }
   }
-  return <div className="relative h-screen min-h-[500px] overflow-hidden bg-neutral-950 text-neutral-100">
+  return <div data-adventure-id={adventureId} aria-busy={transitioning} className="relative h-screen min-h-[500px] overflow-hidden bg-neutral-950 text-neutral-100" onClickCapture={event => { if (transitioning) { event.preventDefault(); event.stopPropagation(); } }} onPointerDownCapture={event => { if (transitioning) { event.preventDefault(); event.stopPropagation(); } }}>
     <Sidebar side="left" open={leftOpen} onToggle={() => togglePanel("left")}>
-      <div className="mt-4 space-y-4"><h2 className="font-semibold">Библиотека</h2><MapManager onMapChange={setMapId} />
+      <div className="mt-4 space-y-4"><h2 className="font-semibold">Библиотека</h2><MapManager onMapChange={setMapId} onAdventureChange={setAdventureId} onBusyChange={setTransitioning} />
         <h3 className="font-semibold">Герой и фигуры</h3>
         <label className="block">Инициатива героя и фигур<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" value={initiativeInput} onChange={e => setInitiativeInput(e.target.value)} /></label>
         <label className="block">HP героя и фигур<input className="mt-1 w-full rounded bg-neutral-800 p-2" value={hpInput} onChange={e => setHpInput(e.target.value)} /></label>
@@ -110,7 +114,7 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
     </Sidebar>
     <main className="absolute inset-0"><h1 className="sr-only">Карта боя D&amp;D</h1>
       <div className={styles.viewport} aria-label="Поле боя" style={{ cursor: spaceDown ? "grab" : zoomDown ? "zoom-in" : "default" }} onWheel={e => { if (!zoomDown) return; e.preventDefault(); const rect = e.currentTarget.getBoundingClientRect(); dispatch({ type: "viewport", value: zoomAt(state.viewport, e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.1 : 1 / 1.1) }); }} onPointerDown={e => { if (spaceDown && e.button === 0) { pan.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); } }} onPointerMove={e => { if (pan.current) { dispatch({ type: "viewport", value: { ...state.viewport, offsetX: state.viewport.offsetX + e.clientX - pan.current.x, offsetY: state.viewport.offsetY + e.clientY - pan.current.y } }); pan.current = { x: e.clientX, y: e.clientY }; return; } if (!drag.current) return; const rect = e.currentTarget.getBoundingClientRect(); const world = screenToWorld(state.viewport, e.clientX - rect.left, e.clientY - rect.top); dispatch({ type: "move", id: drag.current.id, x: world.x - drag.current.offsetX, y: world.y - drag.current.offsetY }); }} onPointerUp={() => { drag.current = null; pan.current = null; }}>
-      <div className={styles.world} style={{ transform: `translate(${state.viewport.offsetX}px, ${state.viewport.offsetY}px) scale(${state.viewport.scale})`, backgroundImage: mapId === DEFAULT_MAP_ID ? `url(/api/maps/${mapId}/image), url(/maps/battle.jpg)` : `url(/api/maps/${mapId}/image)` }}>
+      <div className={styles.world} style={{ transform: `translate(${state.viewport.offsetX}px, ${state.viewport.offsetY}px) scale(${state.viewport.scale})`, backgroundImage: !mapId ? "none" : mapId === DEFAULT_MAP_ID ? `url(/api/maps/${mapId}/image), url(/maps/battle.jpg)` : `url(/api/maps/${mapId}/image)` }}>
         <div className={styles.grid} />
         {state.tokens.map(token => <button key={token.id} className={`${styles.token} ${styles[token.kind]} ${token.hp === 0 ? styles.defeated : ""} ${state.turnTokenId === token.id ? styles.currentTurn : ""}`}
           style={{ left: token.x, top: token.y, backgroundColor: token.color, backgroundImage: token.image ? `url(${token.image})` : undefined, backgroundSize: "cover",
@@ -136,5 +140,6 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
         {!selected && <p className="text-sm text-neutral-400">Выберите жетон на карте или в очереди ходов.</p>}</div>
     </Sidebar>
     {journalOpen && <JournalPanel entries={state.journal} onClose={closeJournal} />}
+    {transitioning && <div className="absolute inset-0 z-[100] flex cursor-wait items-center justify-center bg-black/20"><p role="status" className="rounded bg-neutral-900 px-4 py-2 text-sm">Загрузка и сохранение…</p></div>}
   </div>;
 }
