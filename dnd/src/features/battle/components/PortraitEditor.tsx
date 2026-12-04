@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { responseData } from "./MapManager";
+import { libraryBase, responseData } from "../client/http";
 
-export function PortraitEditor({ adventureId, image, color, onChange }: { adventureId: string; image?: string; color: string; onChange: (image?: string) => void }) {
+export function PortraitEditor({ adventureId, image, color, onChange }: { adventureId: string | null; image?: string; color: string; onChange: (image?: string) => void }) {
   const [file, setFile] = useState<File | null>(null), [preview, setPreview] = useState("");
   const [dimensions, setDimensions] = useState({ width: 1, height: 1 });
   const [x, setX] = useState(0.5), [y, setY] = useState(0.5), [zoom, setZoom] = useState(1);
@@ -18,7 +18,7 @@ export function PortraitEditor({ adventureId, image, color, onChange }: { advent
     if (!file) return; setBusy(true); setError("");
     try {
       const form = new FormData(); form.set("image", file); form.set("x", String(x)); form.set("y", String(y)); form.set("zoom", String(zoom));
-      const saved = await fetch(`/api/adventures/${adventureId}/portraits`, { method: "POST", body: form }).then(responseData<{ image: string }>);
+      const saved = await fetch(`${libraryBase(adventureId)}/portraits`, { method: "POST", body: form }).then(responseData<{ image: string }>);
       onChange(saved.image); setFile(null); setPreview("");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Ошибка загрузки"); }
     finally { setBusy(false); }

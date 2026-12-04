@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { monsterFromJson, normalizedName, type ImportItem } from "../domain/monsterImport";
 import type { LibraryData, LibraryEntry } from "../domain/library";
-import { responseData } from "./MapManager";
+import { libraryBase, responseData } from "../client/http";
 type Preview = ImportItem & { data?: LibraryData; error?: string; duplicate?: boolean };
-export function JsonImporter({ adventureId, entries, onImported }: { adventureId: string; entries: LibraryEntry[]; onImported: (entries: LibraryEntry[]) => void }) {
+export function JsonImporter({ adventureId, entries, onImported, expanded = false }: { adventureId: string | null; entries: LibraryEntry[]; onImported: (entries: LibraryEntry[]) => void; expanded?: boolean }) {
   const [rows, setRows] = useState<Preview[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   async function preview(files: FileList | null) {
     setError(""); setNotice(""); setRows([]); if (!files) return;
@@ -26,12 +26,12 @@ export function JsonImporter({ adventureId, entries, onImported }: { adventureId
   async function confirm() {
     setBusy(true); setError("");
     try {
-      const imported = await fetch(`/api/adventures/${adventureId}/imports`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: rows.filter(row => row.data && row.mode !== "skip").map(({ fileName, source, mode, targetId }) => ({ fileName, source, mode, targetId })) }) }).then(responseData<LibraryEntry[]>);
+      const imported = await fetch(`${libraryBase(adventureId)}/imports`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: rows.filter(row => row.data && row.mode !== "skip").map(({ fileName, source, mode, targetId }) => ({ fileName, source, mode, targetId })) }) }).then(responseData<LibraryEntry[]>);
       onImported(imported); setRows([]); setNotice("Существа импортированы.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Ошибка импорта"); }
     finally { setBusy(false); }
   }
-  return <details className="space-y-2 border-t border-neutral-700 pt-2"><summary className="cursor-pointer py-1">Импорт существ из JSON</summary>
+  return <details open={expanded || undefined} className="space-y-2 border-t border-neutral-700 pt-2"><summary className="cursor-pointer py-1">Импорт существ из JSON</summary>
     <label className="block">JSON файлы<input disabled={busy} className="mt-2 w-full text-xs" type="file" multiple accept=".json,application/json" onChange={event => void preview(event.target.files)} /></label>
     <p className="text-xs text-neutral-400">До 20 файлов, по 2 МБ. Форматы system и actorData из проекта. Портрет можно загрузить после импорта.</p>
     {rows.map((row, index) => <article key={`${index}:${row.fileName}`} className="space-y-1 rounded border border-neutral-600 p-2">
