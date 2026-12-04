@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { libraryDataSchema, type LibraryData, type LibraryEntry } from "../domain/library";
 import { responseData } from "./MapManager";
+import { PortraitEditor } from "./PortraitEditor";
 
 const blank: LibraryData = { kind: "hero", name: "", hp: 10, initiative: 10, armorClass: null, resistances: [], color: "#3b82f6" };
 export function CreatureLibrary({ adventureId, onAdd, onGroup }: { adventureId: string; onAdd: (entry: LibraryEntry) => void; onGroup: (entries: LibraryEntry[]) => void }) {
@@ -42,6 +43,7 @@ export function CreatureLibrary({ adventureId, onAdd, onGroup }: { adventureId: 
       <label className="block">Класс защиты<input className={input} type="number" min="0" value={form.armorClass ?? ""} onChange={event => setForm({ ...form, armorClass: event.target.value === "" ? null : Number(event.target.value) })} /></label>
       <label className="block">Сопротивления через запятую<input className={input} value={form.resistances.join(",")} onChange={event => setForm({ ...form, resistances: event.target.value.split(",") })} onBlur={() => setForm({ ...form, resistances: form.resistances.map(item => item.trim()).filter(Boolean) })} /></label>
       <label className="flex items-center justify-between">Цвет кольца<input type="color" value={form.color} onChange={event => setForm({ ...form, color: event.target.value })} /></label>
+      <PortraitEditor key={editing ?? "new"} adventureId={adventureId} image={form.image} color={form.color} onChange={image => setForm(current => ({ ...current, image }))} />
       <div className="flex gap-2"><button disabled={busy} className="rounded bg-blue-700 p-2">Сохранить героя</button><button type="button" className="rounded border border-neutral-600 p-2" onClick={() => setOpen(false)}>Отмена</button></div>
     </form>}
     {error && <p role="alert" className="text-red-300">{error}</p>}

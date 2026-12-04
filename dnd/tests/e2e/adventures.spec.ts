@@ -19,6 +19,31 @@ test("приключение создаётся, переименовывает�
   await page.screenshot({ path: "test-results/adventures.png", fullPage: true });
 });
 
+test("портрет кадрируется и появляется в библиотеке и на жетоне", async ({ page, request }) => {
+  const adventure = await (await request.post("/api/adventures", { data: { name: `Портрет QA ${Date.now()}` } })).json();
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Приключение", exact: true }).selectOption(adventure.id);
+  const heroes = page.getByRole("region", { name: "Герои приключения", exact: true });
+  await heroes.getByRole("button", { name: "Создать героя", exact: true }).click();
+  await heroes.getByLabel("Имя героя").fill("Рин");
+  await heroes.getByLabel("Файл портрета").setInputFiles("public/maps/battle.jpg");
+  await heroes.getByLabel("Масштаб портрета").fill("2");
+  await heroes.getByLabel("Положение по горизонтали").fill("0.2");
+  await heroes.getByRole("img", { name: "Предпросмотр портрета" }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/portrait-editor.png", fullPage: true });
+  await heroes.getByRole("button", { name: "Применить портрет" }).click();
+  await expect(heroes.getByRole("button", { name: "Убрать портрет" })).toBeVisible();
+  await heroes.getByRole("button", { name: "Сохранить героя" }).click();
+  await heroes.getByRole("button", { name: "+ Рин", exact: true }).click();
+  const token = page.getByLabel("Поле боя").getByRole("button", { name: /^Рин / });
+  await expect(token).toHaveCSS("background-image", /\/api\/portraits\//);
+  await expect(page.getByLabel("Очередь ходов").getByRole("button")).toHaveCSS("background-image", /\/api\/portraits\//);
+  const entries = await (await request.get(`/api/adventures/${adventure.id}/library`)).json();
+  const portrait = await request.get(entries[0].image);
+  expect(portrait.headers()["content-type"]).toBe("image/webp");
+  expect(portrait.ok()).toBe(true);
+});
+
 test("герой редактируется отдельно от боя и группа не дублируется", async ({ page, request }) => {
   const adventure = await (await request.post("/api/adventures", { data: { name: `Герои QA ${Date.now()}` } })).json();
   await page.goto("/");
