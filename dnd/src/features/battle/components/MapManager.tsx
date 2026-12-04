@@ -5,6 +5,8 @@ import { useBattle } from "./BattleProvider";
 import type { BattleMapRecord, BattleScene, SceneToken } from "../domain/scene";
 import type { BattleState } from "../domain/types";
 import { DEFAULT_SCENE_ID } from "../domain/defaultIds";
+import { DEFAULT_ADVENTURE_ID, type Adventure } from "../domain/adventure";
+import { AdventureControls } from "./AdventureControls";
 
 const inputClass = "mt-1 w-full rounded bg-neutral-800 p-2 text-neutral-100";
 function snapshot(state: BattleState) {
@@ -32,6 +34,8 @@ export function MapManager({ onMapChange }: { onMapChange: (id: string) => void 
   const stateRef = useRef(state);
   const attemptedRound = useRef<number | null>(null);
   const [maps, setMaps] = useState<BattleMapRecord[]>([]);
+  const [adventures, setAdventures] = useState<Adventure[]>([]);
+  const [adventureId, setAdventureId] = useState(DEFAULT_ADVENTURE_ID);
   const [scene, setScene] = useState<BattleScene | null>(null);
   const [mapName, setMapName] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -45,6 +49,7 @@ export function MapManager({ onMapChange }: { onMapChange: (id: string) => void 
     let cancelled = false;
     async function load() {
       try {
+        setAdventures(await fetch("/api/adventures").then(responseData<Adventure[]>));
         const [loaded, available] = await Promise.all([
           fetch(`/api/scenes/${DEFAULT_SCENE_ID}`).then(responseData<BattleScene>),
           fetch("/api/maps").then(responseData<BattleMapRecord[]>),
@@ -102,7 +107,19 @@ export function MapManager({ onMapChange }: { onMapChange: (id: string) => void 
     finally { setBusy(false); }
   }
 
-  return <section className="border-t border-neutral-700 pt-3" aria-label="Карты">
+  async function createAdventure(name: string) {
+    setBusy(true); setError("");
+    try { const created = await fetch("/api/adventures", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }).then(responseData<Adventure>); setAdventures(items => [...items, created]); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Ошибка создания"); }
+    finally { setBusy(false); }
+  }
+  async function updateAdventure(value: Adventure) {
+    setBusy(true); setError("");
+    try { const updated = await fetch(`/api/adventures/${value.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) }).then(responseData<Adventure>); setAdventures(items => items.map(item => item.id === updated.id ? updated : item)); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Ошибка изменения"); }
+    finally { setBusy(false); }
+  }
+  return <><AdventureControls adventures={adventures} selectedId={adventureId} busy={busy} onSelect={setAdventureId} onCreate={createAdventure} onUpdate={updateAdventure} /><section className="border-t border-neutral-700 pt-3" aria-label="Карты">
     <details className="text-sm">
       <summary className="cursor-pointer rounded py-1 font-semibold focus-visible:outline-2 focus-visible:outline-blue-400">
         Карты{scene ? <span className="ml-1 font-normal text-neutral-400">· {scene.name}</span> : loading ? <span className="ml-1 font-normal text-neutral-400">· загрузка</span> : null}
@@ -127,5 +144,5 @@ export function MapManager({ onMapChange }: { onMapChange: (id: string) => void 
         {error && <p role="alert" className="text-red-400">{error}</p>}
       </div>
     </details>
-  </section>;
+  </section></>;
 }
