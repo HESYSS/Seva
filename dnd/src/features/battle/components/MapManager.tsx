@@ -7,6 +7,7 @@ import type { BattleState } from "../domain/types";
 import { DEFAULT_SCENE_ID } from "../domain/defaultIds";
 import { DEFAULT_ADVENTURE_ID, type Adventure } from "../domain/adventure";
 import { AdventureControls } from "./AdventureControls";
+import { MapLibrary } from "./MapLibrary";
 
 const inputClass = "mt-1 w-full rounded bg-neutral-800 p-2 text-neutral-100";
 function snapshot(state: BattleState) {
@@ -99,6 +100,7 @@ export function MapManager({ onMapChange }: { onMapChange: (id: string) => void 
     if (!file || !mapName.trim() || busy) return;
     setBusy(true); setError("");
     const form = new FormData(); form.set("name", mapName); form.set("image", file);
+    form.set("adventureId", adventureId);
     try {
       const created = await responseData<BattleMapRecord>(await fetch("/api/maps", { method: "POST", body: form }));
       setMaps(previous => [...previous, created]); setMapName(""); setFile(null);
@@ -119,7 +121,25 @@ export function MapManager({ onMapChange }: { onMapChange: (id: string) => void 
     catch (reason) { setError(reason instanceof Error ? reason.message : "Ошибка изменения"); }
     finally { setBusy(false); }
   }
-  return <><AdventureControls adventures={adventures} selectedId={adventureId} busy={busy} onSelect={setAdventureId} onCreate={createAdventure} onUpdate={updateAdventure} /><section className="border-t border-neutral-700 pt-3" aria-label="Карты">
+  async function selectAdventure(id: string) {
+    setBusy(true); setError("");
+    try { const available = await fetch(`/api/maps?adventureId=${id}`).then(responseData<BattleMapRecord[]>); setMaps(available); setAdventureId(id); }
+    catch { setError("Не удалось загрузить карты приключения"); }
+    finally { setBusy(false); }
+  }
+  async function updateMap(value: BattleMapRecord) {
+    setBusy(true); setError("");
+    try { const updated = await fetch(`/api/maps/${value.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...value, adventureId, archived: value.archived ?? false, sortOrder: value.sortOrder ?? 0 }) }).then(responseData<BattleMapRecord>); setMaps(items => items.map(item => item.id === updated.id ? updated : item)); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Ошибка изменения карты"); }
+    finally { setBusy(false); }
+  }
+  async function reorder(ids: string[]) {
+    setBusy(true); setError("");
+    try { setMaps(await fetch("/api/maps", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adventureId, ids }) }).then(responseData<BattleMapRecord[]>)); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Ошибка порядка карт"); }
+    finally { setBusy(false); }
+  }
+  return <><AdventureControls adventures={adventures} selectedId={adventureId} busy={busy || loading} onSelect={id => void selectAdventure(id)} onCreate={createAdventure} onUpdate={updateAdventure} /><section className="border-t border-neutral-700 pt-3" aria-label="Карты">
     <details className="text-sm">
       <summary className="cursor-pointer rounded py-1 font-semibold focus-visible:outline-2 focus-visible:outline-blue-400">
         Карты{scene ? <span className="ml-1 font-normal text-neutral-400">· {scene.name}</span> : loading ? <span className="ml-1 font-normal text-neutral-400">· загрузка</span> : null}
@@ -127,9 +147,7 @@ export function MapManager({ onMapChange }: { onMapChange: (id: string) => void 
       </summary>
       <div className="space-y-2 pt-2">
         {scene ? <>
-          <label className="block">Карта сцены<select className={inputClass} value={scene.mapId} disabled={busy} onChange={event => void saveCurrent(event.target.value)}>
-            {maps.map(map => <option key={map.id} value={map.id}>{map.name}</option>)}
-          </select></label>
+          <MapLibrary maps={maps} selectedId={scene.mapId} busy={busy} onSelect={id => void saveCurrent(id)} onUpdate={updateMap} onReorder={reorder} />
           <button className="w-full rounded bg-neutral-700 p-2 disabled:opacity-50" disabled={busy} onClick={() => void saveCurrent(scene.mapId)}>Сохранить бой</button>
           <details className="border-t border-neutral-700 pt-2">
             <summary className="cursor-pointer rounded p-1 focus-visible:outline-2 focus-visible:outline-blue-400">Добавить карту</summary>
