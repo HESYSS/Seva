@@ -28,8 +28,9 @@ export async function responseData<T>(response: Response): Promise<T> {
 const loadMaps = (id: string) => fetch(`/api/maps?adventureId=${id}`).then(responseData<BattleMapRecord[]>);
 const loadScene = (map: string, adventure: string) => fetch(`/api/maps/${map}/scene?adventureId=${adventure}`).then(responseData<BattleScene>);
 
-export function MapManager({ onMapChange, onAdventureChange, onBusyChange }: {
+export function MapManager({ onMapChange, onAdventureChange, onBusyChange, initialAdventureId, initialMapId }: {
   onMapChange: (id: string) => void; onAdventureChange: (id: string) => void; onBusyChange: (busy: boolean) => void;
+  initialAdventureId?: string; initialMapId?: string;
 }) {
   const { state, dispatch } = useBattle();
   const stateRef = useRef(state);
@@ -61,10 +62,11 @@ export function MapManager({ onMapChange, onAdventureChange, onBusyChange }: {
         const items = await fetch("/api/adventures").then(responseData<Adventure[]>);
         let previous: { adventureId?: string; mapId?: string } = {};
         try { previous = JSON.parse(localStorage.getItem("battle-selection") ?? "{}"); } catch { /* Use default. */ }
-        const chosen = items.find(item => item.id === previous.adventureId) ?? items.find(item => !item.archived) ?? items[0];
+        const chosen = initialAdventureId ? items.find(item => item.id === initialAdventureId) : items.find(item => item.id === previous.adventureId) ?? items.find(item => !item.archived) ?? items[0];
         if (!chosen) throw new Error("Приключения не найдены");
         const available = await loadMaps(chosen.id);
-        const map = available.find(item => item.id === previous.mapId) ?? available.find(item => !item.archived);
+        const map = initialMapId ? available.find(item => item.id === initialMapId) : available.find(item => item.id === previous.mapId) ?? available.find(item => !item.archived);
+        if (initialMapId && !map) throw new Error("Карта не найдена в этом приключении");
         const loaded = map ? await loadScene(map.id, chosen.id) : null;
         if (cancelled) return;
         setAdventures(items); activate(chosen.id, available, loaded); setReady(true);
@@ -72,7 +74,7 @@ export function MapManager({ onMapChange, onAdventureChange, onBusyChange }: {
       finally { if (!cancelled) setLoading(false); }
     }
     void load(); return () => { cancelled = true; };
-  }, [activate]);
+  }, [activate, initialAdventureId, initialMapId]);
 
   const persist = useCallback(async () => {
     const current = sceneRef.current;

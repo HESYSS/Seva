@@ -35,7 +35,7 @@ function initiativeLabels(tokens: Token[]) {
   return labels;
 }
 
-export function BattleMap({ monsters }: { monsters: Monster[] }) {
+export function BattleMap({ monsters, initialAdventureId, initialMapId }: { monsters: Monster[]; initialAdventureId?: string; initialMapId?: string }) {
   const { state, dispatch } = useBattle();
   const compact = useSyncExternalStore(subscribeToLayout, isCompactLayout, () => false);
   const [leftOverride, setLeftOverride] = useState<boolean | null>(null), [rightOverride, setRightOverride] = useState<boolean | null>(null);
@@ -117,7 +117,7 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
   }
   return <div data-adventure-id={adventureId} aria-busy={transitioning} className="relative h-screen min-h-[500px] overflow-hidden bg-neutral-950 text-neutral-100" onClickCapture={event => { if (transitioning) { event.preventDefault(); event.stopPropagation(); } }} onPointerDownCapture={event => { if (transitioning) { event.preventDefault(); event.stopPropagation(); } }}>
     <Sidebar side="left" open={leftOpen} onToggle={() => togglePanel("left")}>
-      <div className="mt-4 space-y-4"><h2 className="font-semibold">Библиотека</h2><MapManager onMapChange={setMapId} onAdventureChange={setAdventureId} onBusyChange={setTransitioning} />
+      <div className="mt-4 space-y-4"><h2 className="font-semibold">Библиотека</h2><MapManager initialAdventureId={initialAdventureId} initialMapId={initialMapId} onMapChange={setMapId} onAdventureChange={setAdventureId} onBusyChange={setTransitioning} />
         <CreatureLibrary key={adventureId} adventureId={adventureId} onAdd={addLibraryEntry} onGroup={addGroup} />
         <h3 className="font-semibold">Герой и фигуры</h3>
         <label className="block">Инициатива героя и фигур<input className="mt-1 w-full rounded bg-neutral-800 p-2" type="number" value={initiativeInput} onChange={e => setInitiativeInput(e.target.value)} /></label>

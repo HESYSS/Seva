@@ -73,5 +73,15 @@ button:disabled { cursor:default; opacity:.45; }
 .color-field { display:flex !important; justify-content:space-between; align-items:center; }
 .dialog-actions { grid-column:1/-1; display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap; border-top:1px solid #3b4448; padding-top:20px; }
 .dialog-actions .error-message { flex-basis:100%; }
+.map-grid,.adventure-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:22px; }
+.map-card,.adventure-card { overflow:hidden; border:1px solid #3b4448; border-radius:12px; background:#1e2427; }
+.map-cover { display:block; height:190px; background-size:cover; background-position:center; transition:filter .15s; }.map-cover:hover { filter:brightness(1.12); }
+.map-card-body { padding:20px; }.map-card-body h3 { font:24px Georgia,serif; margin-bottom:18px; overflow-wrap:anywhere; }
+.map-card-actions { display:flex; flex-wrap:wrap; gap:7px; }.map-card-actions .primary-button { flex:1; white-space:nowrap; padding:10px; }
+.adventure-card { position:relative; padding:32px 24px 24px; min-height:250px; }.adventure-card h2 { font:28px Georgia,serif; margin:14px 0 32px; overflow-wrap:anywhere; }.adventure-card .eyebrow { margin-top:24px; }.adventure-card-emblem { width:46px; height:46px; display:grid; place-items:center; background:#37382c; border:1px solid #685f43; color:#dfc58e; border-radius:9px; }
+.breadcrumb { display:inline-flex; align-items:center; gap:8px; color:#bcb391; font-size:12px; margin-bottom:28px; }.breadcrumb svg { width:17px; }
+.section-navigation { display:flex; gap:20px; flex-wrap:wrap; border-bottom:1px solid #3b4448; margin-bottom:28px; }.section-navigation button { display:flex; gap:8px; align-items:center; padding:12px 0 18px; color:#9ba7ac; border-bottom:2px solid transparent; }.section-navigation button[aria-pressed=true] { border-color:#d9b879; color:#e4c891; }
+.section-title { font:24px Georgia,serif; margin-bottom:8px; }.check-label { display:flex !important; align-items:center; gap:9px; white-space:nowrap; }
+@media(max-width:400px) { .map-grid,.adventure-grid { grid-template-columns:1fr; }.map-card-body { padding:16px; } }
 select:focus-visible,summary:focus-visible,a:focus-visible { outline:2px solid #e1be7a; outline-offset:3px; }
 @media(max-width:700px) { .workspace-header { align-items:flex-start; flex-wrap:wrap; padding:18px 20px; gap:18px; }.workspace-header nav { width:100%; }.workspace-header nav a { flex:1; justify-content:center; padding:10px 8px; }.workspace-content { padding:28px 18px 48px; }.page-heading { align-items:flex-start; flex-wrap:wrap; }.catalog-toolbar { align-items:stretch; }.toolbar-actions { width:100%; }.toolbar-actions button { flex:1; }.entry-editor { grid-template-columns:1fr; }.editor-portrait { max-width:300px; width:100%; justify-self:center; }.dialog-body { padding:18px; }.dialog-header { padding:16px 18px; }.dialog-header h2 { font-size:21px; }.search-row { flex-wrap:wrap; gap:8px; }.search-field { width:100%; } }

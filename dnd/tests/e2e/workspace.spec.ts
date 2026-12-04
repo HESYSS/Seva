@@ -26,3 +26,26 @@ test("общая библиотека создаёт героя и добавл�
   expect(entries[0].hp).toBe(24);
   await page.screenshot({ path: "test-results/shared-library.png", fullPage: true });
 });
+
+test("страница приключений создаёт карту и открывает её по прямой ссылке", async ({ page }) => {
+  const name = `История ${Date.now()}`;
+  await page.goto("/adventures");
+  await page.getByRole("button", { name: "Создать приключение", exact: true }).click();
+  const create = page.getByRole("dialog", { name: "Новое приключение" });
+  await create.getByLabel("Название приключения").fill(name);
+  await create.getByRole("button", { name: "Создать", exact: true }).click();
+  await page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) }).getByRole("link", { name: "Открыть приключение →" }).click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Загрузить карту", exact: true }).click();
+  const upload = page.getByRole("dialog", { name: "Загрузить карту" });
+  await upload.getByLabel("Название карты").fill("Перекрёсток");
+  await upload.getByLabel("Изображение карты").setInputFiles("public/maps/battle.jpg");
+  await upload.getByRole("button", { name: "Добавить карту", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Перекрёсток", exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/adventure-page.png", fullPage: true });
+  await page.getByRole("link", { name: "Открыть сцену →" }).click();
+  await expect(page).toHaveURL(/\/adventures\/[0-9a-f-]+\/maps\/[0-9a-f-]+/);
+  await expect(page.getByRole("heading", { name: "Карта боя D&D" })).toBeAttached();
+  await page.reload();
+  await expect(page.getByLabel("Поле боя")).toBeVisible();
+});
