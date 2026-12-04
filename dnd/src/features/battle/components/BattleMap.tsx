@@ -17,7 +17,7 @@ import { DEFAULT_ADVENTURE_ID } from "../domain/adventure";
 import { CreatureLibrary } from "./CreatureLibrary";
 import { libraryToken, missingHeroes, type LibraryEntry } from "../domain/library";
 
-const compactQuery = "(max-width: 700px)";
+const compactQuery = "(max-width: 900px)";
 function subscribeToLayout(onChange: () => void) {
   const query = window.matchMedia(compactQuery);
   query.addEventListener("change", onChange);
@@ -146,7 +146,7 @@ export function BattleMap({ monsters }: { monsters: Monster[] }) {
           </span>}
         </button>)}
       </div></div>
-      {selected && <TokenActions key={selected.id} token={selected} viewport={state.viewport} onApply={(mode, amount) => dispatch({ type: mode, id: selected.id, amount })} />}
+      {selected && <TokenActions key={selected.id} token={selected} viewport={state.viewport} leftInset={!compact && leftOpen ? 308 : 8} rightInset={!compact && rightOpen ? 308 : 8} onApply={(mode, amount) => dispatch({ type: mode, id: selected.id, amount })} />}
       {ordered.length > 0 && <div className={styles.initiativeDock} style={{ left: leftOpen ? 308 : 64, right: rightOpen ? 308 : 64 }}><div ref={initiativeRail} className={styles.initiativeRail} aria-label="Очередь ходов"><ol className={styles.initiativeList}>{ordered.map(token => <li key={token.id}><button className={styles.initiativePortrait} data-active={state.turnTokenId === token.id} aria-pressed={selected?.id === token.id} aria-label={`${labels.get(token.id)}, инициатива ${token.initiative}, жетон ${token.id.slice(0, 6)}`} title={`${labels.get(token.id)} · ${token.initiative}`} style={{ backgroundColor: token.color, backgroundImage: token.image ? `url(${token.image})` : undefined }} onClick={() => selectToken(token.id)} /></li>)}</ol></div></div>}
     </main>
     <Sidebar side="right" open={rightOpen} onToggle={() => togglePanel("right")} footer={<><p className="mb-3 text-xs leading-5 text-neutral-400">Z + колесо — масштаб к курсору<br />Пробел + перетаскивание — двигать карту<br />0 — сбросить вид</p><p className="mb-2 text-sm text-neutral-300">Раунд {state.round}</p><button className="w-full rounded bg-blue-700 p-3 font-semibold disabled:opacity-50" disabled={!ordered.length} onClick={() => dispatch({ type: "next-turn" })}>Закончить ход</button></>}>

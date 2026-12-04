@@ -6,8 +6,8 @@ import styles from "./BattleMap.module.css";
 
 type ActionMode = "damage" | "heal";
 
-export function TokenActions({ token, viewport, onApply }: {
-  token: Token; viewport: Viewport; onApply: (mode: ActionMode, amount: number) => void;
+export function TokenActions({ token, viewport, leftInset = 8, rightInset = 8, onApply }: {
+  token: Token; viewport: Viewport; leftInset?: number; rightInset?: number; onApply: (mode: ActionMode, amount: number) => void;
 }) {
   const [mode, setMode] = useState<ActionMode | null>(null);
   const [amount, setAmount] = useState("1");
@@ -24,7 +24,7 @@ export function TokenActions({ token, viewport, onApply }: {
 
   const x = viewport.offsetX + (token.x + 15) * viewport.scale;
   const y = viewport.offsetY + token.y * viewport.scale - 56;
-  return <div className={styles.tokenActions} style={{ left: `clamp(8px, ${x}px, calc(100% - 164px))`, top: `clamp(62px, ${y}px, calc(100% - 140px))` }} onPointerDown={event => event.stopPropagation()}>
+  return <div className={styles.tokenActions} style={{ left: `clamp(${leftInset}px, ${x}px, calc(100% - ${164 + rightInset}px))`, top: `clamp(76px, ${y}px, calc(100% - 190px))` }} onPointerDown={event => event.stopPropagation()}>
     <div className="flex gap-1">
       <button type="button" className={styles.actionDamage} aria-label="Нанести урон" title="Нанести урон" disabled={token.hp === 0} onClick={() => { setMode(mode === "damage" ? null : "damage"); setError(""); }}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l5-5m-3 3 2 2m1-5 9-9 1-4-4 1-9 9 3 3Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>

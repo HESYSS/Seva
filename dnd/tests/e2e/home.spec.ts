@@ -1,5 +1,28 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  const adventureId = "33333333-3333-4333-8333-333333333333", mapId = "11111111-1111-4111-8111-111111111111";
+  let scene: Record<string, unknown> = { id: "22222222-2222-4222-8222-222222222222", mapId, name: "Гринест", round: 1, version: 0, tokens: [], selectedTokenId: null, turnTokenId: null,
+    viewport: { scale: 1, offsetX: 0, offsetY: 0 }, journal: [], updatedAt: "2026-01-01T00:00:00.000Z" };
+  await page.route("**/api/adventures", route => route.fulfill({ json: [{ id: adventureId, name: "Первое приключение", archived: false, createdAt: "2026-01-01T00:00:00.000Z" }] }));
+  await page.route("**/api/adventures/*/library", route => route.fulfill({ json: [] }));
+  await page.route("**/api/maps?*", route => route.fulfill({ json: [{ id: mapId, adventureId, name: "Гринест", width: 2064, height: 1538, archived: false, sortOrder: 0, createdAt: "2026-01-01T00:00:00.000Z" }] }));
+  await page.route(`**/api/maps/${mapId}/scene?*`, route => route.fulfill({ json: scene }));
+  await page.route("**/api/scenes/*", async route => {
+    if (route.request().method() === "PUT") scene = { ...route.request().postDataJSON(), version: Number(scene.version) + 1 };
+    await route.fulfill({ json: scene });
+  });
+});
+
+test("ошибка загрузки базы оставляет понятное сообщение и доступную карту", async ({ page }) => {
+  await page.route("**/api/adventures", route => route.fulfill({ status: 503, json: { error: "Недоступна база" } }));
+  await page.goto("/");
+  await expect(page.getByRole("alert").filter({ hasText: "Сохранение недоступно" })).toBeVisible();
+  await expect(page.getByLabel("Поле боя")).toBeVisible();
+  await page.getByRole("button", { name: "+ Круг", exact: true }).click();
+  await expect(page.getByLabel("Очередь ходов").getByRole("listitem")).toHaveCount(1);
+});
+
 test("каркас карты открывается", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -222,7 +245,8 @@ test("конец раунда сохраняет бой и журнал для �
     }
     await route.fulfill({ json: scene });
   });
-  await page.route("**/api/maps", route => route.fulfill({ json: [{ id: mapId, name: "Гринест", width: 1920, height: 1080,
+  await page.route(`**/api/maps/${mapId}/scene?*`, route => route.fulfill({ json: scene }));
+  await page.route("**/api/maps?*", route => route.fulfill({ json: [{ id: mapId, name: "Гринест", width: 1920, height: 1080,
     createdAt: "2026-01-01T00:00:00.000Z" }] }));
   await page.goto("/");
   await expect(page.getByRole("status", { name: "Сохранено" })).toBeVisible();

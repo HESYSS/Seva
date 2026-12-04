@@ -38,6 +38,8 @@ export async function createMap(name: string, bytes: Buffer, adventureId = DEFAU
       await client.query("INSERT INTO map_images (map_id, variant, mime_type, sha256, bytes) VALUES ($1, $2, $3, $4, $5)",
         [id, variant, mimeType, hash, bytes]);
     }
+    await client.query(`INSERT INTO battle_scenes(id,map_id,name,snapshot) VALUES($1,$2,$3,
+      '{"tokens":[],"selectedTokenId":null,"turnTokenId":null,"viewport":{"scale":1,"offsetX":0,"offsetY":0},"journal":[]}'::jsonb)`, [randomUUID(), id, trimmed]);
     await client.query("COMMIT");
     return toMap(result.rows[0]);
   } catch (error) { await client.query("ROLLBACK"); throw error; }

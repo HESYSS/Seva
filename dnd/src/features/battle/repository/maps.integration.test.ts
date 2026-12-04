@@ -15,6 +15,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)("stores an uploaded image as binary da
     expect(image?.mimeType).toBe("image/jpeg");
     expect(image?.bytes.equals(bytes)).toBe(true);
   } finally {
+    await database().query("DELETE FROM battle_scenes WHERE map_id = $1", [map.id]);
     await database().query("DELETE FROM maps WHERE id = $1", [map.id]);
     await database().end();
   }

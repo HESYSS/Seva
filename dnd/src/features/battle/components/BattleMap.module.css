@@ -7,7 +7,7 @@
 .currentTurn::after { content: ''; position: absolute; inset: -11px; border: 2px solid #60a5fa; border-radius: inherit; box-shadow: 0 0 0 2px #172554, 0 0 12px #3b82f6; pointer-events: none; }
 .statusBadges { position: absolute; left: calc(100% + 3px); top: -6px; z-index: 3; display: flex; gap: 2px; pointer-events: none; }
 .statusBadges > span { display: grid; min-width: 16px; height: 16px; padding: 0 2px; place-items: center; border: 1px solid #fbbf24; border-radius: 50%; background: #292524; color: #fef3c7; font-size: 10px; line-height: 1; }
-.tokenActions { position: absolute; z-index: 15; width: max-content; padding: 4px; border-radius: 10px; border: 1px solid #ffffff55; background: #171717e8; box-shadow: 0 6px 20px #0008; pointer-events: auto; }
+.tokenActions { position: absolute; z-index: 9; width: max-content; padding: 4px; border-radius: 10px; border: 1px solid #ffffff55; background: #171717e8; box-shadow: 0 6px 20px #0008; pointer-events: auto; }
 .tokenActions form { width: 148px; }
 .tokenActions button { display: inline-flex; min-width: 36px; min-height: 36px; align-items: center; justify-content: center; border-radius: 6px; }
 .tokenActions button:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
@@ -32,7 +32,7 @@
 .monsterIcon { display: block; width: 40px; height: 40px; flex: none; border-radius: 8px; background-color: #404040; background-position: center; background-size: cover; }
 .overlayPanel { top: 12px; }
 .initiativeDock { pointer-events: none; position: absolute; top: 12px; z-index: 10; display: flex; justify-content: center; }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .overlayPanel { top: 72px; }
   .overlayPanelOpen { width: min(288px, calc(100vw - 76px)); }
   .initiativeDock { left: 64px !important; right: 64px !important; }

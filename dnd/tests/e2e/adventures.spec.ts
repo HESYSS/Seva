@@ -21,6 +21,44 @@ test("приключение создаётся, переименовывает�
   await page.screenshot({ path: "test-results/adventures.png", fullPage: true });
 });
 
+test("поиск и порядок карт сохраняются после перезагрузки", async ({ page, request }) => {
+  const adventure = await (await request.post("/api/adventures", { data: { name: `Порядок QA ${Date.now()}` } })).json();
+  const image = await readFile("public/maps/battle.jpg");
+  for (const name of ["Лес", "Башня"]) await request.post("/api/maps", { multipart: { name, adventureId: adventure.id, image: { name: "map.jpg", mimeType: "image/jpeg", buffer: image } } });
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Приключение", exact: true }).selectOption(adventure.id);
+  const maps = page.getByRole("region", { name: "Карты", exact: true });
+  await maps.locator("summary").first().click();
+  await maps.locator("article").first().getByText("Настройки карты").click();
+  await maps.getByRole("button", { name: "Ниже: Лес", exact: true }).click();
+  await expect(maps.locator("article").first().getByRole("button", { name: "Башня", exact: true })).toBeVisible();
+  await maps.getByLabel("Поиск карт").fill("лес");
+  await expect(maps.locator("article")).toHaveCount(1);
+  await expect(maps.getByRole("button", { name: "Лес", exact: true })).toBeVisible();
+  await page.reload();
+  await maps.locator("summary").first().click();
+  await expect(maps.locator("article").first().getByRole("button", { name: "Башня", exact: true })).toBeVisible();
+});
+
+test("редактор портрета помещается на телефоне и планшете", async ({ page, request }) => {
+  const adventure = await (await request.post("/api/adventures", { data: { name: `Мобильный QA ${Date.now()}` } })).json();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Показать библиотеку" }).click();
+  await page.getByRole("combobox", { name: "Приключение", exact: true }).selectOption(adventure.id);
+  const heroes = page.getByRole("region", { name: "Герои приключения", exact: true });
+  await heroes.getByRole("button", { name: "Создать героя", exact: true }).click();
+  await heroes.getByLabel("Файл портрета").setInputFiles("public/maps/battle.jpg");
+  await heroes.getByRole("img", { name: "Предпросмотр портрета" }).scrollIntoViewIfNeeded();
+  const panel = page.getByRole("complementary", { name: "Библиотека" });
+  expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await page.screenshot({ path: "test-results/portrait-mobile.png", fullPage: true });
+  await page.setViewportSize({ width: 800, height: 900 });
+  await expect(page.getByRole("button", { name: "Показать панель боя" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Предпросмотр портрета" })).toBeVisible();
+  await page.screenshot({ path: "test-results/portrait-tablet.png", fullPage: true });
+});
+
 test("резервная копия восстанавливает карты портреты JSON и бой с новыми связями", async ({ page, request }) => {
   const adventure = await (await request.post("/api/adventures", { data: { name: `Архив QA ${Date.now()}` } })).json();
   const image = await readFile("public/maps/battle.jpg");

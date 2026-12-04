@@ -9,7 +9,7 @@ export const libraryDataSchema = z.object({
   initiative: z.number().int().min(-1000).max(1000), armorClass: z.number().int().min(0).max(1000).nullable(),
   resistances: z.array(z.string().trim().min(1).max(100)).max(50), color: z.string().regex(/^#[0-9a-f]{6}$/i),
   image: z.string().regex(/^\/api\/portraits\/[0-9a-f-]{36}$/i).optional(),
-}).refine(value => { if (!value.hpFormula) return true; try { rollHp(value.hpFormula, () => 0); return true; } catch { return false; } }, { message: "Неверная формула HP", path: ["hpFormula"] });
+}).refine(value => { if (!value.hpFormula) return true; try { return [rollHp(value.hpFormula, () => 0), rollHp(value.hpFormula, () => 0.999999)].every(hp => Number.isSafeInteger(hp) && hp <= 1000000); } catch { return false; } }, { message: "Неверная формула HP или результат больше 1000000", path: ["hpFormula"] });
 export type LibraryData = z.infer<typeof libraryDataSchema>;
 export type LibraryEntry = LibraryData & { id: string; adventureId: string; createdAt: string };
 export function libraryToken(entry: LibraryEntry, index: number): Token {
